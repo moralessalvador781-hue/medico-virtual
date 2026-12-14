@@ -16,3 +16,21 @@ services:
         sync: false
       - key: FOUNDER_CLAIM_CODE
         sync: false
+      - key: PAYMENT_CLABE
+        sync: false
+      - key: CLABE_TITULAR
+        sync: false
+      - key: STRIPE_LINK_SEMANA
+        sync: false
+      - key: STRIPE_LINK_QUINCENA
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: GMAIL_CLIENT_ID
+        sync: false
+      - key: GMAIL_CLIENT_SECRET
+        sync: false
+      - key: GMAIL_REFRESH_TOKEN
+        sync: false
+      - key: CRON_SECRET
+        sync: false
