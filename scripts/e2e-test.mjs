@@ -1,0 +1,17 @@
+const base=process.env.BASE||'http://localhost:3107';let ok=0,fail=0;const t=(n,c)=>{c?ok++:fail++;console.log(c?'OK':'FAIL',n)};
+let cookie='';
+async function req(u,m='GET',b){const r=await fetch(base+u,{method:m,headers:{'Content-Type':'application/json',cookie},body:b?JSON.stringify(b):undefined});const sc=r.headers.get('set-cookie');if(sc)cookie=sc.split(';')[0];return{r,d:await r.json().catch(()=>({}))}}
+let {d}=await req('/health');t('health specialties>=40',d.ok&&d.specialties>=40);
+({d}=await req('/api/content'));t('content',d.specialties.length>=40&&d.symptoms.length>=15&&d.meds.length>=8&&d.redFlags.length>=8);
+t('cardiologia exists',d.specialties.some(s=>s.id==='cardiologia'));t('pediatria exists',d.specialties.some(s=>s.id==='pediatria'));
+({d}=await req('/api/register','POST',{username:'salvador',name:'Salvador',password:'1234'}));t('founder salvador',d.user?.founder===true);
+({d}=await req('/api/me'));t('session persists',d.user?.username==='salvador');
+({d}=await req('/api/ask','POST',{text:'Tengo dolor de pecho y me falta el aire'}));t('danger 911',d.danger&&d.answer.includes('911'));t('disclaimer',d.answer.includes('no es un diagnóstico'));
+({d}=await req('/api/ask','POST',{text:'Mi hijo tiene fiebre',specialty:'pediatria'}));t('pediatria answer',d.specialty.id==='pediatria');
+({d}=await req('/api/ask','POST',{text:'¿Para qué es el paracetamol?'}));t('med answer',d.answer.includes('Paracetamol'));
+await req('/api/profile','POST',{age:'33',allergies:'ninguna',conditions:'',notes:''});
+({d}=await req('/api/my-meds','POST',{name:'Paracetamol',dose:'como receta',when_text:'8am'}));t('add med',!!d.id);
+({d}=await req('/api/log','POST',{symptom:'fiebre',level:5,note:'ayer'}));t('log',!!d.id);
+({d}=await req('/api/my'));t('my data',d.meds.length===1&&d.logs.length===1&&d.chats.length>=3);
+({d}=await req('/api/founder/stats'));t('founder stats',+d.users>=1);
+console.log(`\n${ok} ok, ${fail} fail`);process.exit(fail?1:0);

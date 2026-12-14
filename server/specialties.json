@@ -1,0 +1,442 @@
+[
+ {
+  "id": "medicina-general",
+  "name": "Medicina General",
+  "icon": "🩺",
+  "desc": "Primera revisión de casi todo: fiebre, dolor, tos, cansancio.",
+  "keys": "fiebre tos dolor cansancio gripe resfriado",
+  "atiende": "Primera revisión de casi todo: fiebre, dolor, tos, cansancio. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "medicina-familiar",
+  "name": "Medicina Familiar",
+  "icon": "👨‍👩‍👧",
+  "desc": "Cuida a toda la familia y da seguimiento año con año.",
+  "keys": "familia chequeo control seguimiento",
+  "atiende": "Cuida a toda la familia y da seguimiento año con año. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "medicina-interna",
+  "name": "Medicina Interna",
+  "icon": "🧑‍⚕️",
+  "desc": "Enfermedades de adultos por dentro: presión, azúcar, riñón, hígado.",
+  "keys": "presion azucar adulto interno",
+  "atiende": "Enfermedades de adultos por dentro: presión, azúcar, riñón, hígado. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "pediatria",
+  "name": "Pediatría",
+  "icon": "🧒",
+  "desc": "Niños y bebés: fiebre, tos, vacunas, crecimiento.",
+  "keys": "nino bebe hijo hija vacuna",
+  "atiende": "Niños y bebés: fiebre, tos, vacunas, crecimiento. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "neonatologia",
+  "name": "Neonatología",
+  "icon": "👶",
+  "desc": "Bebés recién nacidos, sobre todo si nacieron antes de tiempo.",
+  "keys": "recien nacido prematuro",
+  "atiende": "Bebés recién nacidos, sobre todo si nacieron antes de tiempo. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "ginecologia",
+  "name": "Ginecología",
+  "icon": "🌸",
+  "desc": "Salud de la mujer: regla, flujo, dolor pélvico, Papanicolaou.",
+  "keys": "regla menstruacion flujo vagina ovario matriz papanicolaou",
+  "atiende": "Salud de la mujer: regla, flujo, dolor pélvico, Papanicolaou. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "obstetricia",
+  "name": "Obstetricia / Embarazo",
+  "icon": "🤰",
+  "desc": "Embarazo, parto y después del parto.",
+  "keys": "embarazo embarazada parto bebe contracciones",
+  "atiende": "Embarazo, parto y después del parto. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "cardiologia",
+  "name": "Cardiología",
+  "icon": "❤️",
+  "desc": "Corazón y presión: dolor de pecho, palpitaciones, falta de aire.",
+  "keys": "corazon pecho palpitaciones presion infarto",
+  "atiende": "Corazón y presión: dolor de pecho, palpitaciones, falta de aire. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "neurologia",
+  "name": "Neurología",
+  "icon": "🧠",
+  "desc": "Cerebro y nervios: dolor de cabeza, mareo, temblor, convulsiones.",
+  "keys": "cabeza mareo temblor convulsion memoria hormigueo",
+  "atiende": "Cerebro y nervios: dolor de cabeza, mareo, temblor, convulsiones. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "gastroenterologia",
+  "name": "Gastroenterología",
+  "icon": "🍽️",
+  "desc": "Estómago e intestino: reflujo, dolor, diarrea, estreñimiento.",
+  "keys": "estomago reflujo diarrea estrenimiento intestino vomito",
+  "atiende": "Estómago e intestino: reflujo, dolor, diarrea, estreñimiento. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "hepatologia",
+  "name": "Hepatología (Hígado)",
+  "icon": "🫘",
+  "desc": "Hígado: hepatitis, hígado graso, ojos amarillos.",
+  "keys": "higado hepatitis amarillo ictericia",
+  "atiende": "Hígado: hepatitis, hígado graso, ojos amarillos. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "neumologia",
+  "name": "Neumología (Pulmones)",
+  "icon": "🫁",
+  "desc": "Pulmones: asma, tos larga, falta de aire.",
+  "keys": "pulmon asma tos aire respirar",
+  "atiende": "Pulmones: asma, tos larga, falta de aire. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "endocrinologia",
+  "name": "Endocrinología",
+  "icon": "⚖️",
+  "desc": "Hormonas, tiroides y azúcar en la sangre.",
+  "keys": "tiroides hormona azucar diabetes peso",
+  "atiende": "Hormonas, tiroides y azúcar en la sangre. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "diabetologia",
+  "name": "Diabetes",
+  "icon": "🩸",
+  "desc": "Azúcar alta o baja y cuidado de pies, ojos y riñón.",
+  "keys": "diabetes azucar glucosa insulina",
+  "atiende": "Azúcar alta o baja y cuidado de pies, ojos y riñón. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "nefrologia",
+  "name": "Nefrología (Riñones)",
+  "icon": "💧",
+  "desc": "Riñones, orina con sangre o espuma, hinchazón.",
+  "keys": "rinon orina espuma hinchazon dialisis",
+  "atiende": "Riñones, orina con sangre o espuma, hinchazón. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "urologia",
+  "name": "Urología",
+  "icon": "🚻",
+  "desc": "Orina, próstata, piedras en el riñón, testículos.",
+  "keys": "prostata orinar piedra testiculo vejiga",
+  "atiende": "Orina, próstata, piedras en el riñón, testículos. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "dermatologia",
+  "name": "Dermatología (Piel)",
+  "icon": "🧴",
+  "desc": "Piel, pelo y uñas: ronchas, acné, manchas, comezón.",
+  "keys": "piel roncha acne mancha comezon pelo una",
+  "atiende": "Piel, pelo y uñas: ronchas, acné, manchas, comezón. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "oftalmologia",
+  "name": "Oftalmología (Ojos)",
+  "icon": "👁️",
+  "desc": "Ojos y vista: ojo rojo, dolor, visión borrosa.",
+  "keys": "ojo vista vision borroso",
+  "atiende": "Ojos y vista: ojo rojo, dolor, visión borrosa. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "otorrinolaringologia",
+  "name": "Otorrinolaringología",
+  "icon": "👂",
+  "desc": "Oído, nariz y garganta.",
+  "keys": "oido nariz garganta sinusitis vertigo",
+  "atiende": "Oído, nariz y garganta. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "traumatologia",
+  "name": "Traumatología y Ortopedia",
+  "icon": "🦴",
+  "desc": "Huesos, articulaciones, esguinces y fracturas.",
+  "keys": "hueso fractura esguince rodilla espalda articulacion",
+  "atiende": "Huesos, articulaciones, esguinces y fracturas. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "reumatologia",
+  "name": "Reumatología",
+  "icon": "🤲",
+  "desc": "Dolor e hinchazón de articulaciones, lupus, artritis.",
+  "keys": "artritis articulaciones lupus dolor manos",
+  "atiende": "Dolor e hinchazón de articulaciones, lupus, artritis. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "hematologia",
+  "name": "Hematología (Sangre)",
+  "icon": "🩸",
+  "desc": "Anemia, plaquetas, coagulación, moretones fáciles.",
+  "keys": "anemia sangre plaquetas moretones hemoglobina",
+  "atiende": "Anemia, plaquetas, coagulación, moretones fáciles. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "oncologia",
+  "name": "Oncología (Cáncer)",
+  "icon": "🎗️",
+  "desc": "Bultos, cáncer, quimioterapia y seguimiento.",
+  "keys": "cancer tumor bulto quimioterapia",
+  "atiende": "Bultos, cáncer, quimioterapia y seguimiento. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "psiquiatria",
+  "name": "Psiquiatría",
+  "icon": "🧘",
+  "desc": "Ansiedad, depresión, sueño, con medicamentos si hace falta.",
+  "keys": "ansiedad depresion tristeza sueno panico",
+  "atiende": "Ansiedad, depresión, sueño, con medicamentos si hace falta. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "psicologia",
+  "name": "Psicología",
+  "icon": "💬",
+  "desc": "Emociones, estrés, duelo, terapia hablando.",
+  "keys": "estres duelo terapia emociones",
+  "atiende": "Emociones, estrés, duelo, terapia hablando. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "geriatria",
+  "name": "Geriatría (Adultos Mayores)",
+  "icon": "👴",
+  "desc": "Salud después de los 60: memoria, caídas, muchos medicamentos.",
+  "keys": "anciano abuelo mayor caida memoria",
+  "atiende": "Salud después de los 60: memoria, caídas, muchos medicamentos. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "infectologia",
+  "name": "Infectología",
+  "icon": "🦠",
+  "desc": "Infecciones: dengue, VIH, tuberculosis, infecciones difíciles.",
+  "keys": "infeccion dengue vih tuberculosis bacteria virus",
+  "atiende": "Infecciones: dengue, VIH, tuberculosis, infecciones difíciles. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "alergologia",
+  "name": "Alergología e Inmunología",
+  "icon": "🤧",
+  "desc": "Alergias, asma alérgica, defensas bajas.",
+  "keys": "alergia estornudos defensas inmunidad",
+  "atiende": "Alergias, asma alérgica, defensas bajas. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "anestesiologia",
+  "name": "Anestesiología y Dolor",
+  "icon": "💤",
+  "desc": "Anestesia para operaciones y dolor que no se quita.",
+  "keys": "anestesia operacion dolor cronico",
+  "atiende": "Anestesia para operaciones y dolor que no se quita. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "cirugia-general",
+  "name": "Cirugía General",
+  "icon": "🏥",
+  "desc": "Operaciones de abdomen, hernia, vesícula, apéndice.",
+  "keys": "hernia vesicula apendice operacion abdomen",
+  "atiende": "Operaciones de abdomen, hernia, vesícula, apéndice. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "cirugia-plastica",
+  "name": "Cirugía Plástica y Reconstructiva",
+  "icon": "✨",
+  "desc": "Reconstrucción, quemaduras, heridas y estética segura.",
+  "keys": "quemadura cicatriz estetica reconstruccion",
+  "atiende": "Reconstrucción, quemaduras, heridas y estética segura. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "angiologia",
+  "name": "Angiología (Venas y Arterias)",
+  "icon": "🦵",
+  "desc": "Várices, mala circulación, pie diabético.",
+  "keys": "varices circulacion pierna vena arteria",
+  "atiende": "Várices, mala circulación, pie diabético. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "coloproctologia",
+  "name": "Coloproctología",
+  "icon": "🚽",
+  "desc": "Colon, recto y ano: hemorroides, sangrado al evacuar.",
+  "keys": "hemorroides recto ano colon sangrado evacuar",
+  "atiende": "Colon, recto y ano: hemorroides, sangrado al evacuar. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "odontologia",
+  "name": "Odontología (Dientes)",
+  "icon": "🦷",
+  "desc": "Dientes, encías, muelas y dolor de boca.",
+  "keys": "diente muela encia boca caries",
+  "atiende": "Dientes, encías, muelas y dolor de boca. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "nutricion",
+  "name": "Nutrición",
+  "icon": "🥗",
+  "desc": "Comida sana, peso, diabetes y colesterol.",
+  "keys": "dieta comida peso colesterol nutricion",
+  "atiende": "Comida sana, peso, diabetes y colesterol. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "fisioterapia",
+  "name": "Fisioterapia y Rehabilitación",
+  "icon": "🏃",
+  "desc": "Recuperar movimiento después de lesión u operación.",
+  "keys": "rehabilitacion ejercicio lesion movimiento terapia fisica",
+  "atiende": "Recuperar movimiento después de lesión u operación. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "medicina-deportiva",
+  "name": "Medicina Deportiva",
+  "icon": "⚽",
+  "desc": "Lesiones y salud de quien hace deporte.",
+  "keys": "deporte lesion ejercicio atleta",
+  "atiende": "Lesiones y salud de quien hace deporte. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "medicina-trabajo",
+  "name": "Medicina del Trabajo",
+  "icon": "👷",
+  "desc": "Salud por el trabajo, ruido, químicos, incapacidades.",
+  "keys": "trabajo incapacidad ruido quimicos",
+  "atiende": "Salud por el trabajo, ruido, químicos, incapacidades. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "toxicologia",
+  "name": "Toxicología",
+  "icon": "☠️",
+  "desc": "Envenenamientos, picaduras y sobredosis.",
+  "keys": "veneno picadura intoxicacion sobredosis",
+  "atiende": "Envenenamientos, picaduras y sobredosis. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "cuidados-paliativos",
+  "name": "Cuidados Paliativos",
+  "icon": "🕊️",
+  "desc": "Alivio del dolor y acompañamiento en enfermedad grave.",
+  "keys": "dolor grave terminal paliativo",
+  "atiende": "Alivio del dolor y acompañamiento en enfermedad grave. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "radiologia",
+  "name": "Radiología e Imagen",
+  "icon": "🩻",
+  "desc": "Rayos X, ultrasonido, tomografía y resonancia explicados.",
+  "keys": "rayos x ultrasonido tomografia resonancia estudio",
+  "atiende": "Rayos X, ultrasonido, tomografía y resonancia explicados. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "laboratorio",
+  "name": "Laboratorio y Patología",
+  "icon": "🔬",
+  "desc": "Análisis de sangre y orina explicados simple.",
+  "keys": "analisis laboratorio sangre orina resultados",
+  "atiende": "Análisis de sangre y orina explicados simple. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "genetica",
+  "name": "Genética Médica",
+  "icon": "🧬",
+  "desc": "Enfermedades heredadas y pruebas genéticas.",
+  "keys": "genetica heredado familia prueba genetica",
+  "atiende": "Enfermedades heredadas y pruebas genéticas. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ },
+ {
+  "id": "urgencias",
+  "name": "Urgencias",
+  "icon": "🚑",
+  "desc": "Lo que no puede esperar: llama al 911.",
+  "keys": "urgencia emergencia 911 accidente",
+  "atiende": "Lo que no puede esperar: llama al 911. Te explico simple qué puede estar pasando, qué vigilar y qué preguntar en tu cita.",
+  "urgencias": "Ve a urgencias o llama al 911 si hay dolor de pecho, falta de aire, desmayo, sangrado fuerte, debilidad de un lado del cuerpo, confusión, fiebre muy alta que no baja, o dolor que empeora rápido.",
+  "llevar": "Lleva tu lista de medicamentos, alergias, estudios recientes y anota desde cuándo tienes el síntoma y qué lo mejora o empeora."
+ }
+]

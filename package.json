@@ -1,0 +1,1 @@
+{"dependencies":{"express":"^4.21.0","pg":"^8.13.0"},"description":"Doctor Claro — médico virtual con explicaciones simples para pacientes","devDependencies":{"pg-mem":"^3.0.5"},"engines":{"node":">=20"},"name":"medico-virtual","private":true,"scripts":{"start":"node server/index.js","test:e2e":"node scripts/e2e-test.mjs"},"type":"module","version":"1.0.0"}

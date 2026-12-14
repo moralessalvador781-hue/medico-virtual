@@ -1,11 +1,17 @@
 services:
   - type: web
     name: medico-virtual
-    runtime: python
+    runtime: node
     plan: free
-    buildCommand: pip install -r requirements.txt
-    startCommand: python app.py
+    region: oregon
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
     envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PUBLIC_BASE_URL
+        value: https://medico-virtual.onrender.com
       - key: DATABASE_URL
         sync: false
       - key: FOUNDER_CLAIM_CODE
