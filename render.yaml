@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: medico-virtual
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: FOUNDER_CLAIM_CODE
+        sync: false
