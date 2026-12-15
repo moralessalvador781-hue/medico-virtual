@@ -79,5 +79,6 @@ const qid=d.question.id;await req('/api/founder/doctor-questions/answer','POST',
 const homeHtml=await (await fetch(base+'/')).text();t('sin gps en pantalla',!homeHtml.includes('geolocation')&&!homeHtml.includes('Cerca de mí'));
 t('pestana citas',homeHtml.includes('view-citas'));t('1 dia gratis en pantalla',homeHtml.includes('1 día gratis de acceso libre'));t('varios sintomas en pantalla',homeHtml.includes('puedes elegir varios a la vez')&&homeHtml.includes('data-sym="fiebre"')&&homeHtml.includes('toggleSymptom')&&homeHtml.includes('selectedSymptoms'));
 t('dictado y voz es-MX en pantalla',homeHtml.includes('Dictar por voz')&&homeHtml.includes('Respuesta con voz automática')&&homeHtml.includes("r.lang='es-MX'")&&homeHtml.includes("u.lang='es-MX'"));
+t('menu hamburguesa con iconos',homeHtml.includes('id="burgerBtn"')&&homeHtml.includes('☰')&&homeHtml.includes('id="drawer"')&&homeHtml.includes('toggleMenu')&&homeHtml.includes('menuGo')&&['🩺</span>Médico','👩‍⚕️</span>Especialidades','🤒</span>Síntomas','💊</span>Medicamentos','🚑</span>Urgencias','📅</span>Citas','🏪</span>Farmacia','📷</span>Foto a mi receta','📍</span>Médicos en México','❤️</span>Mi salud','📚</span>Guías simples','🆘</span>Soporte','📞</span>Llamar al 911'].every(x=>homeHtml.includes(x)));
 
 console.log(`\n${ok} ok, ${fail} fail`);process.exit(fail?1:0);

@@ -10,8 +10,37 @@ input,textarea,select{width:100%;padding:12px;border:1px solid #bcd8d1;border-ra
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #d5ebe4;display:flex;justify-content:space-around;padding:8px env(safe-area-inset-bottom);z-index:5}
 nav button{background:none;color:#0b5c4c;font-size:11px;padding:6px 2px}nav button.on{font-weight:800;text-decoration:underline}
 .warn{background:#fff3cd;border:1px solid #f0d48a}.danger{background:#fdecea;border:1px solid #f3b3ae}.chat{white-space:pre-wrap;line-height:1.55;background:#f2faf7;border-radius:14px;padding:14px}
-.hidden{display:none}.chip{background:#e3f2ee;color:#0b5c4c;border-radius:999px;padding:8px 12px;font-size:14px;margin:3px}.chip.on{background:#0e7c66;color:#fff;font-weight:700}.selSym{background:#e3f2ee;border-radius:12px;padding:10px;margin:8px 0}.sem{border-radius:14px;padding:12px;font-weight:700;margin:10px 0}.sem.rojo{background:#fdecea;color:#8b1a1a}.sem.amarillo{background:#fff3cd;color:#6b5200}.sem.verde{background:#e6f4ea;color:#14532d}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}small{color:#567}</style></head><body>
-<header style="display:flex;gap:14px;align-items:center"><img src="/icon-192.png" alt="Logo Doctor Claro" width="64" height="64" style="border-radius:16px;box-shadow:0 4px 14px #0004"><div><h1>Doctor Claro</h1><div class="sub">Médico virtual con explicaciones claras y simples</div></div></header>
+.hidden{display:none}.chip{background:#e3f2ee;color:#0b5c4c;border-radius:999px;padding:8px 12px;font-size:14px;margin:3px}.chip.on{background:#0e7c66;color:#fff;font-weight:700}.selSym{background:#e3f2ee;border-radius:12px;padding:10px;margin:8px 0}.sem{border-radius:14px;padding:12px;font-weight:700;margin:10px 0}.sem.rojo{background:#fdecea;color:#8b1a1a}.sem.amarillo{background:#fff3cd;color:#6b5200}.sem.verde{background:#e6f4ea;color:#14532d}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}small{color:#567}
+.burger{margin-left:auto;background:#fff;color:#0b5c4c;font-size:26px;line-height:1;padding:12px 16px;border-radius:14px;box-shadow:0 2px 8px #0003}
+.overlay{position:fixed;inset:0;background:#0008;z-index:20;opacity:0;pointer-events:none;transition:opacity .25s}.overlay.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100dvh;width:min(320px,88vw);background:#fff;z-index:21;transform:translateX(105%);transition:transform .25s;overflow-y:auto;padding:16px 14px calc(20px + env(safe-area-inset-bottom));box-shadow:-6px 0 24px #0004}
+.drawer.open{transform:none}.drawer h2{margin:4px 0 12px;color:#0b5c4c}
+.drawer button,.drawer a{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#f2faf7;color:#12332b;border:1px solid #d5ebe4;border-radius:14px;padding:13px 14px;margin:7px 0;font-size:17px;text-decoration:none;cursor:pointer}
+.drawer button.on{background:#0e7c66;color:#fff;font-weight:800}.drawer .mi{font-size:24px;width:32px;text-align:center;flex:none}
+.drawer .close{background:#e3f2ee;justify-content:center;font-weight:800}.drawer .urgent{background:#fdecea;border-color:#f3b3ae;color:#8b1a1a;font-weight:800}</style></head><body>
+<header style="display:flex;gap:14px;align-items:center"><img src="/icon-192.png" alt="Logo Doctor Claro" width="64" height="64" style="border-radius:16px;box-shadow:0 4px 14px #0004"><div><h1>Doctor Claro</h1><div class="sub">Médico virtual con explicaciones claras y simples</div></div><button id="burgerBtn" class="burger" aria-label="Abrir menú" aria-expanded="false" aria-controls="drawer" onclick="toggleMenu()">☰</button></header>
+<div id="menuOverlay" class="overlay" onclick="toggleMenu(false)"></div>
+<aside id="drawer" class="drawer" aria-label="Menú de Doctor Claro">
+<button class="close" onclick="toggleMenu(false)">✕ Cerrar menú</button>
+<h2>🩺 Doctor Claro</h2>
+<button data-v="doctor" class="on" onclick="menuGo('doctor')"><span class="mi">🩺</span>Médico</button>
+<button data-v="spec" onclick="menuGo('spec')"><span class="mi">👩‍⚕️</span>Especialidades</button>
+<button data-v="sym" onclick="menuGo('sym')"><span class="mi">🤒</span>Síntomas</button>
+<button data-v="sym-meds" onclick="menuGo('sym-meds')"><span class="mi">💊</span>Medicamentos</button>
+<button data-v="urg" class="urgent" onclick="menuGo('urg')"><span class="mi">🚑</span>Urgencias</button>
+<button data-v="citas" onclick="menuGo('citas')"><span class="mi">📅</span>Citas</button>
+<button data-v="far" onclick="menuGo('far')"><span class="mi">🏪</span>Farmacia</button>
+<button data-v="far-rx" onclick="menuGo('far-rx')"><span class="mi">📷</span>Foto a mi receta</button>
+<button data-v="med" onclick="menuGo('med')"><span class="mi">📍</span>Médicos en México</button>
+<button data-v="my" onclick="menuGo('my')"><span class="mi">❤️</span>Mi salud</button>
+<button data-v="guides" onclick="menuGo('guides')"><span class="mi">📚</span>Guías simples</button>
+<button data-v="auth" onclick="menuGo('auth')"><span class="mi">👤</span>Entrar / registrarme</button>
+<button data-v="pay" onclick="menuGo('pay')"><span class="mi">💳</span>Mi acceso / pagar</button>
+<button data-v="support" onclick="menuGo('support')"><span class="mi">🆘</span>Soporte</button>
+<button data-v="install" onclick="menuGo('install')"><span class="mi">📲</span>Descargar la app</button>
+<a class="urgent" href="tel:911"><span class="mi">📞</span>Llamar al 911</a>
+<a href="/privacidad"><span class="mi">🔒</span>Aviso de privacidad</a>
+</aside>
 <main>
 <section class="card warn"><b>⚠️ Importante:</b> Esto orienta y explica simple. <b>No es un diagnóstico y no sustituye a un médico real.</b> Si es urgencia, llama al <b>911</b>.</section>
 <section id="view-doctor" class="view"><div class="card"><h2>🩺 ¿Te duele algo AHORA?</h2><p><b>1 consulta gratis, sin registrarte.</b> Escribe qué sientes y te orientamos simple. Al registrarte: <b>1 día gratis</b> de acceso libre; después $27 por semana.</p>
@@ -43,7 +72,7 @@ nav button{background:none;color:#0b5c4c;font-size:11px;padding:6px 2px}nav butt
 <div id="specDetail" class="card hidden"></div></section>
 
 <section id="view-sym" class="view hidden"><div class="card"><h2>🤒 Síntomas explicados simple</h2><input id="searchSym" placeholder="Buscar síntoma o medicamento…" oninput="renderSym()"><div id="symptoms" class="grid"></div></div><div id="symDetail" class="card hidden"></div>
-<div class="card"><h2>💊 Medicamentos explicados simple</h2><div id="meds" class="grid"></div></div><div id="medDetail" class="card hidden"></div></section>
+<div class="card" id="medsCard"><h2>💊 Medicamentos explicados simple</h2><div id="meds" class="grid"></div></div><div id="medDetail" class="card hidden"></div></section>
 
 <section id="view-urg" class="view hidden"><div class="card danger"><h2>🚑 Cuándo ir a urgencias YA</h2><ul id="redflags"></ul>
 <a href="tel:911"><button class="red" style="width:100%">📞 Llamar al 911</button></a></div></section>
@@ -103,7 +132,7 @@ nav button{background:none;color:#0b5c4c;font-size:11px;padding:6px 2px}nav butt
 <button onclick="createDoctorProfile()">Enviar mi perfil</button><div id="dpResult"></div>
 <div id="founderDocs"></div></div></section>
 <section id="view-far" class="view hidden">
-<div class="card"><h2>📷 Foto a mi receta</h2>
+<div class="card" id="rxCard"><h2>📷 Foto a mi receta</h2>
 <p>Sube o toma la foto de tu receta. Se guarda en tu cuenta y te la explicamos simple. <b>Puede equivocarse al leer: no cambies dosis.</b> La farmacia verifica la receta antes de surtir lo que la requiere.</p>
 <input id="rxPhoto" type="file" accept="image/*" capture="environment">
 <img id="rxPreview" class="hidden" style="max-width:100%;border-radius:14px" alt="Foto de tu receta">
@@ -152,7 +181,17 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
 const $=id=>document.getElementById(id),esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function api(u,m='GET',b){const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||'Error');return d}
-function show(v,btn){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$('view-'+v).classList.remove('hidden');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));if(btn)btn.classList.add('on');if(v==='my')loadMy();if(v==='far'){loadFarmacia();loadRx()}if(v==='citas'){loadDoctors();loadAppts();loadReminders();loadDQ()}if(v==='med')initMedicos();scrollTo(0,0)}
+function toggleMenu(force){const open=force!==undefined?force:!$('drawer').classList.contains('open');$('drawer').classList.toggle('open',open);$('menuOverlay').classList.toggle('open',open);$('burgerBtn').setAttribute('aria-expanded',open);$('burgerBtn').setAttribute('aria-label',open?'Cerrar menú':'Abrir menú');document.body.style.overflow=open?'hidden':''}
+addEventListener('keydown',e=>{if(e.key==='Escape')toggleMenu(false)});
+function menuGo(v){toggleMenu(false);document.querySelectorAll('#drawer [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+if(v==='install')return installApp();
+if(v==='guides'||v==='support'){$((v==='guides'?'guides':'support')+'Card').classList.remove('hidden');return $((v==='guides'?'guides':'support')+'Card').scrollIntoView({behavior:'smooth'})}
+if(v==='auth')return $('auth').scrollIntoView({behavior:'smooth'});
+if(v==='pay')return ($('pay').classList.contains('hidden')?$('auth'):$('pay')).scrollIntoView({behavior:'smooth'});
+if(v==='sym-meds'){show('sym',document.querySelector('nav [data-v=sym]'));document.querySelectorAll('#drawer [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));return $('medsCard').scrollIntoView({behavior:'smooth'})}
+if(v==='far-rx'){show('far',document.querySelector('nav [data-v=far]'));document.querySelectorAll('#drawer [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));return $('rxCard').scrollIntoView({behavior:'smooth'})}
+show(v,document.querySelector(`nav [data-v="${v}"]`))}
+function show(v,btn){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$('view-'+v).classList.remove('hidden');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));if(btn)btn.classList.add('on');document.querySelectorAll('#drawer [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));if(v==='my')loadMy();if(v==='far'){loadFarmacia();loadRx()}if(v==='citas'){loadDoctors();loadAppts();loadReminders();loadDQ()}if(v==='med')initMedicos();scrollTo(0,0)}
 async function installApp(){if(deferredInstall){deferredInstall.prompt()}else alert('En iPhone: Compartir → Agregar a pantalla de inicio. En Android: menú ⋮ → Instalar app.')}
 async function register(){try{const d=await api('/api/register','POST',{username:$('username').value,name:$('name').value,password:$('password').value,email:$('email').value,consent:$('consent').checked,adult:$('adult').checked});user=d.user;PAY=d.payment;paintUser();
 if(d.trialNote)$('recoveryBox').innerHTML=`<div class="card"><b>${esc(d.trialNote)}</b></div>`;
