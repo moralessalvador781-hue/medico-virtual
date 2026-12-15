@@ -50,6 +50,7 @@ async function initDb(){
   CREATE TABLE IF NOT EXISTS profiles(user_id INT PRIMARY KEY,age TEXT,allergies TEXT,conditions TEXT,notes TEXT);
   CREATE TABLE IF NOT EXISTS my_meds(id SERIAL PRIMARY KEY,user_id INT NOT NULL,name TEXT,dose TEXT,when_text TEXT,created_at TIMESTAMPTZ DEFAULT now());
   CREATE TABLE IF NOT EXISTS symptom_log(id SERIAL PRIMARY KEY,user_id INT NOT NULL,symptom TEXT,level INT,note TEXT,created_at TIMESTAMPTZ DEFAULT now());
+  CREATE TABLE IF NOT EXISTS guest_asks(id SERIAL PRIMARY KEY,guest_hash TEXT,ip_hash TEXT,created_at TIMESTAMPTZ DEFAULT now());
   CREATE TABLE IF NOT EXISTS chats(id SERIAL PRIMARY KEY,user_id INT,specialty TEXT,question TEXT,answer TEXT,created_at TIMESTAMPTZ DEFAULT now());
   CREATE TABLE IF NOT EXISTS prescriptions(id SERIAL PRIMARY KEY,user_id INT NOT NULL,photo TEXT NOT NULL,reading TEXT,detected TEXT,note TEXT,status TEXT DEFAULT 'guardada',created_at TIMESTAMPTZ DEFAULT now());
   CREATE TABLE IF NOT EXISTS pharmacy_orders(id SERIAL PRIMARY KEY,folio TEXT UNIQUE NOT NULL,user_id INT NOT NULL,items TEXT NOT NULL,total NUMERIC NOT NULL,delivery TEXT,address TEXT,phone TEXT,prescription_id INT,status TEXT DEFAULT 'pendiente',created_at TIMESTAMPTZ DEFAULT now());
@@ -127,7 +128,9 @@ function answerDoctor(text,chosen){
   else {parts.push(spec.atiende);parts.push('Para orientarte mejor dime: ¿desde cuándo, qué tan fuerte del 1 al 10, y tienes fiebre, dolor, vómito o falta de aire?');}
   parts.push(`Qué llevar a tu cita: ${spec.llevar}`);
   parts.push('⚠️ No soy un médico real y esto no es un diagnóstico. No sustituye una consulta. Si empeoras, busca atención en persona.');
-  return {specialty:spec,answer:parts.join('\n\n'),danger:isDanger};
+  const warnWords=['fiebre alta','vomito','diarrea','sangrado','dolor fuerte','no orina','embaraz','bebe','convulsion'];
+  const semaforo=isDanger?{nivel:'rojo',emoji:'🔴',texto:'Urgencia: llama al 911 o ve a urgencias ahora'}:warnWords.some(w=>t.includes(norm(w)))?{nivel:'amarillo',emoji:'🟡',texto:'Revísate hoy: si empeora, urgencias'}:{nivel:'verde',emoji:'🟢',texto:'Sin señal de urgencia en lo que escribiste; vigila y si empeora busca atención'};
+  return {specialty:spec,answer:parts.join('\n\n'),danger:isDanger,semaforo,chips:['¿Desde cuándo?','¿Qué tan fuerte 1 a 10?','Tengo fiebre','Me duele mucho','¿Qué puedo tomar?','¿Cuándo voy a urgencias?']};
 }
 app.get('/health',async(req,res)=>{let db=false;try{await q('SELECT 1');db=true}catch{}res.status(db?200:503).json({ok:db,app:'medico-virtual',db,specialties:SPECIALTIES.length,symptoms:SYMPTOMS.length,meds:MEDS.length,guides:GUIDES.length,farmacia:FARMACIA.length,farmaciaRx:FARMACIA.filter(x=>x.requiresRx).length,plans:Object.values(PLANS),trialDays:TRIAL_DAYS,content:CONTENT_REVIEW,legal:LEGAL_VERSION,uptimeSec:Math.round(process.uptime())})});
 app.get('/privacidad',(req,res)=>res.type('html').send(PRIVACIDAD));
@@ -161,11 +164,20 @@ app.post('/api/reset',rate(10,15),async(req,res)=>{try{const{username,code,passw
   res.json({ok:true,recoveryCode:recovery,note:'Contraseña cambiada. Guarda tu nuevo código de recuperación.'})}catch{res.status(500).json({error:'Error del servidor'})}});
 app.post('/api/logout',async(req,res)=>{const t=cookies(req).med_session;if(t)await q('DELETE FROM sessions WHERE token=$1',[t]);res.setHeader('Set-Cookie','med_session=; Path=/; Max-Age=0');res.json({ok:true})});
 app.get('/api/me',auth,(req,res)=>res.json({user:publicUser(req.user),payment:paymentInfo()}));
-app.post('/api/ask',rate(60,15),async(req,res)=>{try{const{text,specialty}=req.body||{};if(!text||String(text).length>2000)return res.status(400).json({error:'Escribe tu pregunta'});const out=answerDoctor(text,specialty);
+app.post('/api/ask',rate(20,15),async(req,res)=>{try{const{text,specialty}=req.body||{};if(!text||String(text).trim().length<3||String(text).length>2000)return res.status(400).json({error:'Escribe tu pregunta'});const out=answerDoctor(text,specialty);
   let uid=null,user=null;const t=cookies(req).med_session;if(t){const r=await q('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=$1',[t]);user=r.rows[0]||null;uid=user?.id||null}
-  if(!isActive(user)&&!out.danger)return res.status(402).json({error:user?'Tu día gratis terminó. Elige $27 por semana, $60 cada 15 días o $100 al mes para seguir.':'Regístrate y tienes 1 día gratis de acceso libre. Después: $27 por semana, $60 cada 15 días o $100 al mes.',payment:paymentInfo(),user:publicUser(user)});
+  let guestFree=false;
+  if(!isActive(user)&&!out.danger){
+    if(user)return res.status(402).json({error:'Tu día gratis terminó. Sigue por $27 por semana, $60 cada 15 días o $100 al mes.',payment:paymentInfo(),user:publicUser(user),paywall:true});
+    // 1 consulta gratis sin registro, antiabuso: cookie + IP/UA hasheados, 1 por 30 días
+    let gid=cookies(req).dc_guest; if(!gid){gid=crypto.randomBytes(16).toString('hex');res.setHeader('Set-Cookie',`dc_guest=${gid}; Path=/; Max-Age=${30*86400}; HttpOnly; SameSite=Lax${process.env.NODE_ENV==='production'?'; Secure':''}`)}
+    const gh=sha(gid), ih=sha(String(req.ip||'')+'|'+String(req.headers['user-agent']||'').slice(0,120));
+    const prev=await q("SELECT id FROM guest_asks WHERE (guest_hash=$1 OR ip_hash=$2) AND created_at>now()-interval '30 days' LIMIT 1",[gh,ih]);
+    if(prev.rows[0])return res.status(402).json({error:'Ya usaste tu consulta gratis. Regístrate: 1 día gratis de acceso libre, sin tarjeta. Después $27 por semana.',payment:paymentInfo(),paywall:true,guestUsed:true});
+    await q('INSERT INTO guest_asks(guest_hash,ip_hash) VALUES($1,$2)',[gh,ih]); guestFree=true;
+  }
   await q('INSERT INTO chats(user_id,specialty,question,answer) VALUES($1,$2,$3,$4)',[uid,out.specialty.id,text,out.answer]);
-  res.json(out)}catch(e){res.status(500).json({error:e.message})}});
+  res.json({...out,guestFree,paywall:guestFree?{titulo:'¿Quieres seguir preguntando?',texto:'Regístrate y tienes 1 día gratis de acceso libre, sin tarjeta. Después: $27 por semana, $60 cada 15 días o $100 al mes.',precioSemana:27,trialDays:TRIAL_DAYS}:null})}catch(e){res.status(500).json({error:e.message})}});
 app.get('/api/my',requireActive,async(req,res)=>{const[profile,meds,logs,chats]=await Promise.all([
   q('SELECT * FROM profiles WHERE user_id=$1',[req.user.id]),q('SELECT * FROM my_meds WHERE user_id=$1 ORDER BY id DESC',[req.user.id]),
   q('SELECT * FROM symptom_log WHERE user_id=$1 ORDER BY id DESC LIMIT 50',[req.user.id]),q('SELECT * FROM chats WHERE user_id=$1 ORDER BY id DESC LIMIT 30',[req.user.id])]);

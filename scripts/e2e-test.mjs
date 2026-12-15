@@ -4,6 +4,9 @@ async function req(u,m='GET',b){const r=await fetch(base+u,{method:m,headers:{'C
 let {d}=await req('/health');t('health specialties>=40',d.ok&&d.specialties>=40);
 ({d}=await req('/api/content'));t('content',d.specialties.length>=40&&d.symptoms.length>=35&&d.meds.length>=18&&d.guides.length>=8&&d.redFlags.length>=8);
 t('cardiologia exists',d.specialties.some(s=>s.id==='cardiologia'));t('pediatria exists',d.specialties.some(s=>s.id==='pediatria'));
+let gr=await req('/api/ask','POST',{text:'Tengo fiebre y tos desde ayer'});t('invitado 1 consulta gratis sin registro',gr.r.status===200&&gr.d.guestFree===true&&!!gr.d.semaforo&&gr.d.chips.length>=3&&gr.d.paywall.precioSemana===27);
+gr=await req('/api/ask','POST',{text:'Tengo tos otra vez'});t('invitado segunda bloqueada antiabuso 402',gr.r.status===402&&gr.d.paywall===true);
+gr=await req('/api/ask','POST',{text:'Dolor de pecho y me falta el aire'});t('invitado urgencia rojo 911 siempre',gr.r.status===200&&gr.d.semaforo.nivel==='rojo');
 ({d}=await req('/api/register','POST',{username:'salvador',name:'Salvador',password:'12345678',consent:true,adult:true,founderCode:process.env.FOUNDER_CLAIM_CODE}));t('founder salvador',d.user?.founder===true);t('recovery code',!!d.recoveryCode);
 ({d}=await req('/api/me'));t('session persists',d.user?.username==='salvador');
 ({d}=await req('/api/ask','POST',{text:'Tengo dolor de pecho y me falta el aire'}));t('danger 911',d.danger&&d.answer.includes('911'));t('disclaimer',d.answer.includes('no es un diagnóstico'));
