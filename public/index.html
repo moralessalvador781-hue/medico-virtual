@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Doctor Claro — Médico Virtual</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Doctor Claro"><meta name="theme-color" content="#0096a8">
+<title>Doctor Claro — Médico Virtual</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Doctor Claro"><meta name="theme-color" content="#0096a8"><meta name="description" content="Doctor Claro: orientación de salud explicada simple. No diagnostica ni sustituye a un médico real. Urgencias 911.">
 <style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#e8f6f3;color:#12332b;padding-top:env(safe-area-inset-top)}
 header{background:#0e7c66;color:#fff;padding:18px 16px;position:sticky;top:0;z-index:5}h1{margin:0;font-size:26px}.sub{opacity:.92}
 main{max-width:900px;margin:auto;padding:14px 14px 90px}.card{background:#fff;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #0001}
@@ -17,8 +17,12 @@ nav button{background:none;color:#0b5c4c;font-size:13px;padding:6px}nav button.o
 <section id="auth" class="card"><h2>Entrar</h2><p><b>$27 por semana</b>, <b>$60 cada 15 días</b> o <b>$100 al mes</b> · Fundador gratis de por vida</p><div id="who"></div>
 <div id="authForm"><input id="username" placeholder="Usuario (ej. salvador)" autocomplete="username"><input id="name" placeholder="Tu nombre">
 <input id="password" type="password" placeholder="Contraseña" autocomplete="current-password"><input id="email" type="email" placeholder="Correo (para activar tu pago)" autocomplete="email">
+<label style="display:block;margin:8px 0"><input type="checkbox" id="consent" style="width:auto"> Acepto el <a href="/privacidad" target="_blank">aviso de privacidad</a>, los <a href="/terminos" target="_blank">términos</a> y el <a href="/consentimiento" target="_blank">consentimiento</a> para guardar mis datos de salud.</label>
+<label style="display:block;margin:8px 0"><input type="checkbox" id="adult" style="width:auto"> Soy mayor de 18 años, o estoy con mi madre, padre o tutor.</label>
 <div class="row"><button onclick="login()">Ya tengo usuario</button><button class="sec" onclick="register()">Registrarme y entrar</button></div>
-<small>Tu sesión se queda guardada en este teléfono, no se cierra cada vez.</small></div>
+<button class="sec" onclick="forgot()">Olvidé mi contraseña</button>
+<div id="recoveryBox"></div>
+<small>Tu sesión se queda guardada en este teléfono, no se cierra cada vez. Contraseña mínimo 8 letras.</small></div>
 <button id="install" class="sec" onclick="installApp()">📲 Descargar la app</button></section>
 
 <section id="pay" class="card hidden"><h2>💳 Tu acceso a Doctor Claro</h2>
@@ -33,7 +37,7 @@ nav button{background:none;color:#0b5c4c;font-size:13px;padding:6px}nav button.o
 <section id="view-spec" class="view hidden"><div class="card"><h2>👩‍⚕️ Todas las especialidades</h2><input id="searchSpec" placeholder="Buscar: corazón, niños, piel, embarazo…" oninput="renderSpecs()"><div id="specs" class="grid"></div></div>
 <div id="specDetail" class="card hidden"></div></section>
 
-<section id="view-sym" class="view hidden"><div class="card"><h2>🤒 Síntomas explicados simple</h2><div id="symptoms" class="grid"></div></div><div id="symDetail" class="card hidden"></div>
+<section id="view-sym" class="view hidden"><div class="card"><h2>🤒 Síntomas explicados simple</h2><input id="searchSym" placeholder="Buscar síntoma o medicamento…" oninput="renderSym()"><div id="symptoms" class="grid"></div></div><div id="symDetail" class="card hidden"></div>
 <div class="card"><h2>💊 Medicamentos explicados simple</h2><div id="meds" class="grid"></div></div><div id="medDetail" class="card hidden"></div></section>
 
 <section id="view-urg" class="view hidden"><div class="card danger"><h2>🚑 Cuándo ir a urgencias YA</h2><ul id="redflags"></ul>
@@ -46,7 +50,20 @@ nav button{background:none;color:#0b5c4c;font-size:13px;padding:6px}nav button.o
 <button onclick="addMed()">Agregar</button><div id="myMeds"></div></div>
 <div class="card"><h3>📝 Registrar cómo me siento</h3><input id="logSym" placeholder="Síntoma"><input id="logLevel" type="number" min="1" max="10" placeholder="Qué tan fuerte 1 a 10"><input id="logNote" placeholder="Nota">
 <button onclick="addLog()">Guardar</button><div id="myLogs"></div></div>
-<div class="card"><h3>🗂️ Mis consultas</h3><div id="myChats"></div></div></section>
+<div class="card"><h3>🗂️ Mis consultas</h3><div id="myChats"></div></div>
+<div class="card"><h3>🔐 Mi cuenta y mis datos</h3>
+<p><small>Puedes descargar todo lo tuyo o borrar tu cuenta con todo tu historial (derechos ARCO).</small></p>
+<div class="row"><button class="sec" onclick="exportData()">⬇️ Descargar mis datos</button></div>
+<input id="oldPass" type="password" placeholder="Contraseña actual"><input id="newPass" type="password" placeholder="Nueva contraseña (mínimo 8)">
+<button class="sec" onclick="changePass()">Cambiar contraseña</button>
+<input id="delPass" type="password" placeholder="Contraseña para borrar mi cuenta">
+<button class="red" onclick="deleteAccount()">Borrar mi cuenta y mi historial</button></div></section>
+<section class="card"><h2>📚 Guías simples</h2><div id="guides" class="grid"></div><div id="guideDetail"></div></section>
+<section class="card"><h2>🆘 Soporte</h2><p><small>Para pagos, cuenta o fallas. <b>No es para urgencias: llama al 911.</b></small></p>
+<select id="supTopic"><option value="pago">Mi pago no se activó</option><option value="cuenta">Mi cuenta</option><option value="falla">La app falla</option><option value="privacidad">Privacidad / mis datos</option><option value="otro">Otro</option></select>
+<input id="supEmail" type="email" placeholder="Tu correo para responderte"><textarea id="supMsg" rows="3" placeholder="Cuéntanos qué pasó (sin datos médicos sensibles)"></textarea>
+<button onclick="support()">Enviar a soporte</button><div id="supResult"></div>
+<p><small><a href="/privacidad">Aviso de privacidad</a> · <a href="/terminos">Términos</a> · <a href="/consentimiento">Consentimiento</a> · Doctor Claro orienta y explica; no diagnostica ni sustituye a un médico real.</small></p></section>
 </main>
 <nav>
 <button data-v="doctor" class="on" onclick="show('doctor',this)">🩺<br>Médico</button>
@@ -56,14 +73,26 @@ nav button{background:none;color:#0b5c4c;font-size:13px;padding:6px}nav button.o
 <button data-v="my" onclick="show('my',this)">❤️<br>Mi salud</button>
 </nav>
 <script>
-let DATA={specialties:[],symptoms:[],meds:[],redFlags:[]},lastAnswer='',deferredInstall=null,user=null,PAY=null,payTimer=null;
+let DATA={specialties:[],symptoms:[],meds:[],redFlags:[],guides:[]},lastAnswer='',deferredInstall=null,user=null,PAY=null,payTimer=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
 const $=id=>document.getElementById(id),esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function api(u,m='GET',b){const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||'Error');return d}
 function show(v,btn){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$('view-'+v).classList.remove('hidden');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));if(btn)btn.classList.add('on');if(v==='my')loadMy();scrollTo(0,0)}
 async function installApp(){if(deferredInstall){deferredInstall.prompt()}else alert('En iPhone: Compartir → Agregar a pantalla de inicio. En Android: menú ⋮ → Instalar app.')}
-async function register(){try{const d=await api('/api/register','POST',{username:$('username').value,name:$('name').value,password:$('password').value});user=d.user;PAY=d.payment;paintUser()}catch(e){alert(e.message)}}
+async function register(){try{const d=await api('/api/register','POST',{username:$('username').value,name:$('name').value,password:$('password').value,email:$('email').value,consent:$('consent').checked,adult:$('adult').checked});user=d.user;PAY=d.payment;paintUser();
+if(d.recoveryCode)$('recoveryBox').innerHTML=`<div class="card warn"><b>🔑 Tu código de recuperación:</b><div style="font-size:22px;font-weight:800">${esc(d.recoveryCode)}</div><small>${esc(d.recoveryNote)} Guárdalo ahora.</small></div>`}catch(e){alert(e.message)}}
+async function forgot(){const un=$('username').value.trim();if(!un)return alert('Escribe tu usuario primero');
+const code=prompt('Si tienes tu código de recuperación DC-… o el código que llegó a tu correo, escríbelo. Déjalo vacío y acepta para pedir un código por correo.');
+if(!code){try{const d=await api('/api/forgot','POST',{username:un});alert(d.note)}catch(e){alert(e.message)}return}
+const np=prompt('Nueva contraseña (mínimo 8 letras)');if(!np)return;
+try{const d=await api('/api/reset','POST',{username:un,code,password:np});alert(d.note+' Nuevo código: '+d.recoveryCode);location.reload()}catch(e){alert(e.message)}}
+async function exportData(){const r=await fetch('/api/account/export');if(!r.ok)return alert('Entra primero');const b=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='doctor-claro-mis-datos.json';a.click()}
+async function changePass(){try{await api('/api/account/change-password','POST',{password:$('oldPass').value,newPassword:$('newPass').value});alert('Contraseña cambiada ✅')}catch(e){alert(e.message)}}
+async function deleteAccount(){if(!confirm('¿Borrar tu cuenta y todo tu historial? No se puede deshacer.'))return;try{const d=await api('/api/account','DELETE',{password:$('delPass').value});alert(d.note);location.reload()}catch(e){alert(e.message)}}
+async function support(){try{const d=await api('/api/support','POST',{topic:$('supTopic').value,email:$('supEmail').value,message:$('supMsg').value});$('supResult').innerHTML=`<p>✅ Folio <b>${esc(d.folio)}</b>. ${esc(d.note)}</p>`}catch(e){alert(e.message)}}
+function renderGuides(){$('guides').innerHTML=(DATA.guides||[]).map(g=>`<button class="tile" onclick="guideDetail('${g.id}')"><span class="icon">${g.icon}</span><b>${esc(g.name)}</b></button>`).join('')}
+function guideDetail(id){const g=DATA.guides.find(x=>x.id===id);$('guideDetail').innerHTML=`<div class="card"><h3>${g.icon} ${esc(g.name)}</h3><p>${esc(g.simple)}</p><p><b>🚑</b> ${esc(g.urg)}</p></div>`;$('guideDetail').scrollIntoView()}
 async function login(){try{const d=await api('/api/login','POST',{username:$('username').value,password:$('password').value});user=d.user;PAY=d.payment;paintUser()}catch(e){alert(e.message)}}
 function paintUser(){if(user){const until=user.memberUntil?new Date(user.memberUntil).toLocaleDateString('es-MX'):'';
 $('who').innerHTML=`<b>Hola, ${esc(user.name||user.username)}</b> ${user.founder?'👑 Fundador — acceso total gratis de por vida':user.active?`✅ Acceso activo hasta el ${until}`:'⏳ Sin acceso activo'} <button class="sec" onclick="logout()">Salir</button>`;
@@ -91,8 +120,8 @@ function voiceIn(){const R=window.SpeechRecognition||window.webkitSpeechRecognit
 function renderSpecs(){const q=($('searchSpec').value||'').toLowerCase();$('specs').innerHTML=DATA.specialties.filter(s=>(s.name+' '+s.desc+' '+s.keys).toLowerCase().includes(q)).map(s=>`<button class="tile" onclick="specDetail('${s.id}')"><span class="icon">${s.icon}</span><b>${esc(s.name)}</b><span>${esc(s.desc)}</span></button>`).join('')}
 function specDetail(id){const s=DATA.specialties.find(x=>x.id===id);$('specDetail').classList.remove('hidden');$('specDetail').innerHTML=`<h2>${s.icon} ${esc(s.name)}</h2><p>${esc(s.atiende)}</p><p><b>🚑 Urgencias:</b> ${esc(s.urgencias)}</p><p><b>🎒 Qué llevar:</b> ${esc(s.llevar)}</p><button onclick="useSpec('${s.id}')">Preguntar a este asistente</button>`;$('specDetail').scrollIntoView()}
 function useSpec(id){$('specialty').value=id;show('doctor',document.querySelector('[data-v=doctor]'));$('question').focus()}
-function renderSym(){$('symptoms').innerHTML=DATA.symptoms.map(s=>`<button class="tile" onclick="symDetail('${s.id}')"><span class="icon">${s.icon}</span><b>${esc(s.name)}</b></button>`).join('');
-$('meds').innerHTML=DATA.meds.map(m=>`<button class="tile" onclick="medDetail('${m.id}')"><span class="icon">${m.icon}</span><b>${esc(m.name)}</b><span>${esc(m.para)}</span></button>`).join('')}
+function renderSym(){const q=($('searchSym')?.value||'').toLowerCase();$('symptoms').innerHTML=DATA.symptoms.filter(s=>(s.name+' '+s.keys).toLowerCase().includes(q)).map(s=>`<button class="tile" onclick="symDetail('${s.id}')"><span class="icon">${s.icon}</span><b>${esc(s.name)}</b></button>`).join('');
+$('meds').innerHTML=DATA.meds.filter(m=>(m.name+' '+m.keys).toLowerCase().includes(q)).map(m=>`<button class="tile" onclick="medDetail('${m.id}')"><span class="icon">${m.icon}</span><b>${esc(m.name)}</b><span>${esc(m.para)}</span></button>`).join('')}
 function symDetail(id){const s=DATA.symptoms.find(x=>x.id===id);$('symDetail').classList.remove('hidden');$('symDetail').innerHTML=`<h2>${s.icon} ${esc(s.name)}</h2><p>${esc(s.simple)}</p><p><b>En casa:</b> ${esc(s.casa)}</p><p><b>Evita:</b> ${esc(s.no)}</p><p><b>🚑 Urgencias:</b> ${esc(s.urg)}</p><button onclick="useSpec('${s.spec}')">Preguntar al especialista</button>`;$('symDetail').scrollIntoView()}
 function medDetail(id){const m=DATA.meds.find(x=>x.id===id);$('medDetail').classList.remove('hidden');$('medDetail').innerHTML=`<h2>${m.icon} ${esc(m.name)}</h2><p><b>Para qué:</b> ${esc(m.para)}</p><p>${esc(m.simple)}</p><p><b>⚠️ Cuidado:</b> ${esc(m.cuidado)}</p><p><small>No cambies dosis sin tu médico.</small></p>`;$('medDetail').scrollIntoView()}
 async function loadMy(){if(!user){$('myChats').innerHTML='Entra primero arriba.';return}try{const d=await api('/api/my');
@@ -105,6 +134,6 @@ async function addMed(){if(!user)return alert('Entra primero');await api('/api/m
 async function delMed(id){await api('/api/my-meds/'+id,'DELETE');loadMy()}
 async function addLog(){if(!user)return alert('Entra primero');await api('/api/log','POST',{symptom:$('logSym').value,level:+$('logLevel').value||null,note:$('logNote').value});loadMy()}
 (async()=>{DATA=await api('/api/content');$('specialty').innerHTML='<option value="">Que elija solo la especialidad</option>'+DATA.specialties.map(s=>`<option value="${s.id}">${s.icon} ${esc(s.name)}</option>`).join('');
-$('redflags').innerHTML=DATA.redFlags.map(r=>`<li>${esc(r)}</li>`).join('');renderSpecs();renderSym();
+$('redflags').innerHTML=DATA.redFlags.map(r=>`<li>${esc(r)}</li>`).join('');renderSpecs();renderSym();renderGuides();
 try{const d=await api('/api/me');user=d.user;PAY=d.payment;paintUser()}catch(e){try{PAY=(await api('/api/payment')).payment}catch(_){}}})();
 </script></body></html>
