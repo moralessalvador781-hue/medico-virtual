@@ -1,7 +1,7 @@
 const base=process.env.BASE||'http://localhost:3107';let ok=0,fail=0;const t=(n,c)=>{c?ok++:fail++;console.log(c?'OK':'FAIL',n)};
 let cookie='';
 async function req(u,m='GET',b){const r=await fetch(base+u,{method:m,headers:{'Content-Type':'application/json',cookie},body:b?JSON.stringify(b):undefined});const sc=r.headers.get('set-cookie');if(sc)cookie=sc.split(';')[0];return{r,d:await r.json().catch(()=>({}))}}
-let {d}=await req('/health');t('health specialties>=40',d.ok&&d.specialties>=40);
+let {d}=await req('/api/farmacia');t('farmacia con imagenes de nuestra farmacia',d.items.filter(x=>x.img).length>=100);let {d:hd}=await req('/health');d=hd;t('health specialties>=40',d.ok&&d.specialties>=40);
 ({d}=await req('/api/content'));t('content',d.specialties.length>=40&&d.symptoms.length>=35&&d.meds.length>=18&&d.guides.length>=8&&d.redFlags.length>=8);
 t('cardiologia exists',d.specialties.some(s=>s.id==='cardiologia'));t('pediatria exists',d.specialties.some(s=>s.id==='pediatria'));
 let gr=await req('/api/ask','POST',{text:'Tengo fiebre y tos desde ayer'});t('invitado 1 consulta gratis sin registro',gr.r.status===200&&gr.d.guestFree===true&&!!gr.d.semaforo&&gr.d.chips.length>=3&&gr.d.paywall.precioSemana===27);

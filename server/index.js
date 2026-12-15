@@ -8,6 +8,8 @@ import { PRIVACIDAD, TERMINOS, CONSENTIMIENTO, LEGAL_VERSION } from './legal.js'
 import { pollSpeiNotices } from './gmail.js';
 import { ICONS } from './icons.js';
 import { FARMACIA } from './farmacia.js';
+import { FAR_IMG } from './farmacia-images.js';
+import { FAR_DATA } from './farmacia-img-data.js';
 // Doctor Claro: $27 semana, $60 cada 15 días o $100 al mes (orden Salvador
 // 2026-12-14, supersede gratis). Tarjeta con comisión incluida para que a
 // Salvador le quede neto: $32 / $66 / $108. Concepto SPEI «doctor».
@@ -24,6 +26,7 @@ app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','X-Frame-Op
 const hits=new Map(); const rate=(max,mins)=>(req,res,next)=>{const k=req.ip+req.path,now=Date.now(),a=(hits.get(k)||[]).filter(t=>now-t<mins*60000); if(a.length>=max)return res.status(429).json({error:'Demasiados intentos. Espera unos minutos.'}); a.push(now);hits.set(k,a);next()};
 app.use('/api/webhooks/stripe',express.raw({type:'application/json'})); app.use('/api/prescriptions',express.json({limit:'2mb'})); app.use(express.json({limit:'256kb'}));
 for(const [name,b64] of Object.entries(ICONS))app.get('/'+name,(req,res)=>{res.type('png').set('Cache-Control','public,max-age=31536000,immutable').send(Buffer.from(b64,'base64'))});
+app.get('/farmacia-img/:f',(req,res)=>{const b=FAR_DATA[req.params.f];if(!b)return res.sendStatus(404);res.set({'Content-Type':'image/webp','Cache-Control':'public,max-age=604800'}).send(Buffer.from(b,'base64'))});
 app.use(express.static(path.join(__dirname,'..','public')));
 let pool;
 async function initDb(){
@@ -299,7 +302,7 @@ async function readPrescription(photo,mime,manual){
  return{reading:manual?`Lo que escribiste de tu receta:\n${manual}\n\nMedicamentos reconocidos: ${det.join(', ')||'ninguno seguro'}.\nVerifica con tu médico o farmacéutico antes de tomar algo.`:'Foto guardada. Escribe abajo lo que dice tu receta para explicártelo simple, o la farmacia la revisará al surtir. Verifica con tu médico o farmacéutico antes de tomar algo.',source:'manual'}}
 app.get('/api/farmacia',(req,res)=>{const qy=norm(req.query.q||'');const cat=req.query.cat||'';
  let items=FARMACIA.filter(f=>(!cat||f.category===cat)&&(!qy||norm(f.name+' '+f.presentation+' '+f.category).includes(qy)));
- res.json({total:FARMACIA.length,rx:FARMACIA.filter(x=>x.requiresRx).length,categories:[...new Set(FARMACIA.map(x=>x.category))],items:items.slice(0,120),
+ res.json({total:FARMACIA.length,rx:FARMACIA.filter(x=>x.requiresRx).length,categories:[...new Set(FARMACIA.map(x=>x.category))],items:items.slice(0,120).map(f=>({...f,img:FAR_IMG[f.name]||null})),
  note:'Precios de referencia de tu Farmacia Virtual; se confirman al surtir. Lo marcado «Con receta» NO se vende sin receta verificada. Antibióticos y controlados solo con receta válida.'})});
 app.post('/api/prescriptions',requireActive,rate(20,15),async(req,res)=>{try{
  const{photo,note,manual}=req.body||{};const m=String(photo||'').match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
@@ -309,7 +312,7 @@ app.post('/api/prescriptions',requireActive,rate(20,15),async(req,res)=>{try{
  const detected=detectMeds((out.reading||'')+' '+(manual||''));
  const r=await q('INSERT INTO prescriptions(user_id,photo,reading,detected,note) VALUES($1,$2,$3,$4,$5) RETURNING id,reading,detected,status,created_at',[req.user.id,photo,out.reading,JSON.stringify(detected),String(note||'').slice(0,500)]);
  res.status(201).json({ok:true,prescription:r.rows[0],detected,source:out.source,
-  farmaciaMatches:FARMACIA.filter(f=>detected.some(d=>norm(f.name).includes(norm(d).split(' ')[0]))).slice(0,12),
+  farmaciaMatches:FARMACIA.map(f=>({...f,img:FAR_IMG[f.name]||null})).filter(f=>detected.some(d=>norm(f.name).includes(norm(d).split(' ')[0]))).slice(0,12),
   aviso:'Lectura simple de apoyo: puede equivocarse. No cambies dosis. La farmacia verifica tu receta antes de surtir lo que la requiere.'});
 }catch(e){res.status(500).json({error:e.message})}});
 app.get('/api/prescriptions',requireActive,async(req,res)=>{const r=await q('SELECT id,reading,detected,note,status,created_at FROM prescriptions WHERE user_id=$1 ORDER BY id DESC LIMIT 20',[req.user.id]);res.json({prescriptions:r.rows})});

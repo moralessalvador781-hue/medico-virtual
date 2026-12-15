@@ -15,7 +15,8 @@ input,textarea,select{width:100%;padding:12px;border:1px solid #bcd8d1;border-ra
 .drawer.open{transform:none}.drawer h2{margin:4px 0 12px;color:#0b5c4c}
 .drawer button,.drawer a{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#f2faf7;color:#12332b;border:1px solid #d5ebe4;border-radius:14px;padding:13px 14px;margin:7px 0;font-size:17px;text-decoration:none;cursor:pointer}
 .drawer button.on{background:#0e7c66;color:#fff;font-weight:800}.drawer .mi{font-size:24px;width:32px;text-align:center;flex:none}
-.drawer .close{background:#e3f2ee;justify-content:center;font-weight:800}.drawer .urgent{background:#fdecea;border-color:#f3b3ae;color:#8b1a1a;font-weight:800}</style></head><body>
+.drawer .close{background:#e3f2ee;justify-content:center;font-weight:800}.drawer .urgent{background:#fdecea;border-color:#f3b3ae;color:#8b1a1a;font-weight:800}.farimg{width:100%;height:130px;object-fit:contain;background:#fff;border-radius:10px}
+</style></head><body>
 <header style="display:flex;gap:14px;align-items:center"><img src="/icon-192.png" alt="Logo Doctor Claro" width="64" height="64" style="border-radius:16px;box-shadow:0 4px 14px #0004"><div><h1>Doctor Claro</h1><div class="sub">Médico virtual con explicaciones claras y simples</div></div><button id="burgerBtn" class="burger" aria-label="Abrir menú" aria-expanded="false" aria-controls="drawer" onclick="toggleMenu()">☰</button></header>
 <div id="menuOverlay" class="overlay" onclick="toggleMenu(false)"></div>
 <aside id="drawer" class="drawer" aria-label="Menú de Doctor Claro">
@@ -307,7 +308,7 @@ async function loadRx(){if(!user)return;try{const d=await api('/api/prescription
  $('myOrders').innerHTML=o.orders.map(x=>`<p>🧾 <b>${esc(x.folio)}</b> · ${money(x.total)} · ${esc(x.status)}</p>`).join('')||'<small>Sin pedidos.</small>';
 }catch(e){}}
 async function delRx(id){if(!confirm('¿Borrar esta receta y su foto?'))return;await api('/api/prescriptions/'+id,'DELETE');loadRx()}
-function farTile(f){FARITEMS[f.id]=f;return `<div class="tile"><b>${esc(f.name)}</b><span>${esc(f.presentation)} · ${esc(f.category)}</span>
+function farTile(f){FARITEMS[f.id]=f;return `<div class="tile">${f.img?`<img class="farimg" loading="lazy" src="${f.img}" alt="${esc(f.name)}">`:''}<b>${esc(f.name)}</b><span>${esc(f.presentation)} · ${esc(f.category)}</span>
  <div><b>${money(f.price)}</b> ${f.requiresRx?'<span style="color:#c62828;font-weight:800">· Con receta</span>':'<span>· Sin receta</span>'}</div>
  <button onclick="addCart(${f.id})">Agregar</button></div>`}
 async function loadFarmacia(){try{const q=encodeURIComponent($('farQ').value||''),cat=encodeURIComponent($('farCat').value||'');
