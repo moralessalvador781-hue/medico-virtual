@@ -7,6 +7,7 @@ import { SYMPTOMS, MEDS, RED_FLAGS, GUIDES, CONTENT_REVIEW } from './content.js'
 import { PRIVACIDAD, TERMINOS, CONSENTIMIENTO, LEGAL_VERSION } from './legal.js';
 import { pollSpeiNotices } from './gmail.js';
 import { ICONS } from './icons.js';
+import { FARMACIA } from './farmacia.js';
 // Doctor Claro: $27 semana, $60 cada 15 días o $100 al mes (orden Salvador
 // 2026-12-14, supersede gratis). Tarjeta con comisión incluida para que a
 // Salvador le quede neto: $32 / $66 / $108. Concepto SPEI «doctor».
@@ -15,9 +16,9 @@ const CONCEPTO='doctor';
 const __dirname=path.dirname(fileURLToPath(import.meta.url));
 const SPECIALTIES=JSON.parse(fs.readFileSync(path.join(__dirname,'specialties.json'),'utf8'));
 const app=express(); app.disable('x-powered-by'); app.set('trust proxy',1);
-app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(),microphone=(self),geolocation=()','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"}); if(process.env.NODE_ENV==='production')res.set('Strict-Transport-Security','max-age=31536000; includeSubDomains'); next()});
+app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(self),microphone=(self),geolocation=()','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"}); if(process.env.NODE_ENV==='production')res.set('Strict-Transport-Security','max-age=31536000; includeSubDomains'); next()});
 const hits=new Map(); const rate=(max,mins)=>(req,res,next)=>{const k=req.ip+req.path,now=Date.now(),a=(hits.get(k)||[]).filter(t=>now-t<mins*60000); if(a.length>=max)return res.status(429).json({error:'Demasiados intentos. Espera unos minutos.'}); a.push(now);hits.set(k,a);next()};
-app.use('/api/webhooks/stripe',express.raw({type:'application/json'})); app.use(express.json({limit:'256kb'}));
+app.use('/api/webhooks/stripe',express.raw({type:'application/json'})); app.use('/api/prescriptions',express.json({limit:'2mb'})); app.use(express.json({limit:'256kb'}));
 for(const [name,b64] of Object.entries(ICONS))app.get('/'+name,(req,res)=>{res.type('png').set('Cache-Control','public,max-age=31536000,immutable').send(Buffer.from(b64,'base64'))});
 app.use(express.static(path.join(__dirname,'..','public')));
 let pool;
@@ -44,7 +45,17 @@ async function initDb(){
   CREATE TABLE IF NOT EXISTS profiles(user_id INT PRIMARY KEY,age TEXT,allergies TEXT,conditions TEXT,notes TEXT);
   CREATE TABLE IF NOT EXISTS my_meds(id SERIAL PRIMARY KEY,user_id INT NOT NULL,name TEXT,dose TEXT,when_text TEXT,created_at TIMESTAMPTZ DEFAULT now());
   CREATE TABLE IF NOT EXISTS symptom_log(id SERIAL PRIMARY KEY,user_id INT NOT NULL,symptom TEXT,level INT,note TEXT,created_at TIMESTAMPTZ DEFAULT now());
-  CREATE TABLE IF NOT EXISTS chats(id SERIAL PRIMARY KEY,user_id INT,specialty TEXT,question TEXT,answer TEXT,created_at TIMESTAMPTZ DEFAULT now());`);
+  CREATE TABLE IF NOT EXISTS chats(id SERIAL PRIMARY KEY,user_id INT,specialty TEXT,question TEXT,answer TEXT,created_at TIMESTAMPTZ DEFAULT now());
+  CREATE TABLE IF NOT EXISTS prescriptions(id SERIAL PRIMARY KEY,user_id INT NOT NULL,photo TEXT NOT NULL,reading TEXT,detected TEXT,note TEXT,status TEXT DEFAULT 'guardada',created_at TIMESTAMPTZ DEFAULT now());
+  CREATE TABLE IF NOT EXISTS pharmacy_orders(id SERIAL PRIMARY KEY,folio TEXT UNIQUE NOT NULL,user_id INT NOT NULL,items TEXT NOT NULL,total NUMERIC NOT NULL,delivery TEXT,address TEXT,phone TEXT,prescription_id INT,status TEXT DEFAULT 'pendiente',created_at TIMESTAMPTZ DEFAULT now());
+  CREATE TABLE IF NOT EXISTS doctor_profiles(id SERIAL PRIMARY KEY,user_id INT,name TEXT NOT NULL,specialty TEXT NOT NULL,cedula TEXT,bio TEXT,price INT DEFAULT 0,city TEXT,state TEXT,modes TEXT DEFAULT 'video,presencial,chat',services TEXT,languages TEXT DEFAULT 'Español',experience INT DEFAULT 0,insurances TEXT,verified BOOLEAN DEFAULT FALSE,active BOOLEAN DEFAULT TRUE,created_at TIMESTAMPTZ DEFAULT now());
+  CREATE TABLE IF NOT EXISTS appointments(id SERIAL PRIMARY KEY,folio TEXT UNIQUE NOT NULL,user_id INT NOT NULL,doctor_id INT NOT NULL,mode TEXT NOT NULL,date TEXT NOT NULL,time TEXT NOT NULL,reason TEXT,status TEXT DEFAULT 'pendiente',video_room TEXT,created_at TIMESTAMPTZ DEFAULT now());
+  CREATE TABLE IF NOT EXISTS reviews(id SERIAL PRIMARY KEY,user_id INT NOT NULL,doctor_id INT NOT NULL,appointment_id INT UNIQUE,rating INT NOT NULL,comment TEXT,created_at TIMESTAMPTZ DEFAULT now());
+  CREATE TABLE IF NOT EXISTS reminders(id SERIAL PRIMARY KEY,user_id INT NOT NULL,title TEXT NOT NULL,kind TEXT DEFAULT 'cita',when_at TEXT NOT NULL,repeat_text TEXT,note TEXT,done BOOLEAN DEFAULT FALSE,created_at TIMESTAMPTZ DEFAULT now());
+  CREATE TABLE IF NOT EXISTS appointment_messages(id SERIAL PRIMARY KEY,appointment_id INT NOT NULL,user_id INT NOT NULL,body TEXT NOT NULL,created_at TIMESTAMPTZ DEFAULT now());
+  CREATE TABLE IF NOT EXISTS e_prescriptions(id SERIAL PRIMARY KEY,appointment_id INT NOT NULL,user_id INT NOT NULL,doctor_id INT NOT NULL,body TEXT NOT NULL,created_at TIMESTAMPTZ DEFAULT now());
+  CREATE TABLE IF NOT EXISTS doctor_questions(id SERIAL PRIMARY KEY,user_id INT NOT NULL,specialty TEXT,question TEXT NOT NULL,answer TEXT,status TEXT DEFAULT 'pendiente',created_at TIMESTAMPTZ DEFAULT now());
+  CREATE TABLE IF NOT EXISTS favorites(id SERIAL PRIMARY KEY,user_id INT NOT NULL,doctor_id INT NOT NULL,UNIQUE(user_id,doctor_id));`);
 }
 const q=(s,p)=>pool.query(s,p);
 const hash=p=>{const salt=crypto.randomBytes(16).toString('hex');return salt+':'+crypto.scryptSync(p,salt,32).toString('hex')};
@@ -112,7 +123,7 @@ function answerDoctor(text,chosen){
   parts.push('⚠️ No soy un médico real y esto no es un diagnóstico. No sustituye una consulta. Si empeoras, busca atención en persona.');
   return {specialty:spec,answer:parts.join('\n\n'),danger:isDanger};
 }
-app.get('/health',async(req,res)=>{let db=false;try{await q('SELECT 1');db=true}catch{}res.status(db?200:503).json({ok:db,app:'medico-virtual',db,specialties:SPECIALTIES.length,symptoms:SYMPTOMS.length,meds:MEDS.length,guides:GUIDES.length,plans:Object.values(PLANS),content:CONTENT_REVIEW,legal:LEGAL_VERSION,uptimeSec:Math.round(process.uptime())})});
+app.get('/health',async(req,res)=>{let db=false;try{await q('SELECT 1');db=true}catch{}res.status(db?200:503).json({ok:db,app:'medico-virtual',db,specialties:SPECIALTIES.length,symptoms:SYMPTOMS.length,meds:MEDS.length,guides:GUIDES.length,farmacia:FARMACIA.length,farmaciaRx:FARMACIA.filter(x=>x.requiresRx).length,plans:Object.values(PLANS),content:CONTENT_REVIEW,legal:LEGAL_VERSION,uptimeSec:Math.round(process.uptime())})});
 app.get('/privacidad',(req,res)=>res.type('html').send(PRIVACIDAD));
 app.get('/terminos',(req,res)=>res.type('html').send(TERMINOS));
 app.get('/consentimiento',(req,res)=>res.type('html').send(CONSENTIMIENTO));
@@ -157,16 +168,218 @@ app.post('/api/my-meds',requireActive,async(req,res)=>{const{name,dose,when_text
 app.delete('/api/my-meds/:id',requireActive,async(req,res)=>{await q('DELETE FROM my_meds WHERE id=$1 AND user_id=$2',[req.params.id,req.user.id]);res.json({ok:true})});
 app.post('/api/log',requireActive,async(req,res)=>{const{symptom,level,note}=req.body;if(!symptom)return res.status(400).json({error:'Síntoma'});const r=await q('INSERT INTO symptom_log(user_id,symptom,level,note) VALUES($1,$2,$3,$4) RETURNING *',[req.user.id,symptom,level||null,note]);res.json(r.rows[0])});
 
-app.get('/api/account/export',auth,async(req,res)=>{const uid=req.user.id;const[profile,meds,logs,chats,payments]=await Promise.all([q('SELECT age,allergies,conditions,notes FROM profiles WHERE user_id=$1',[uid]),q('SELECT name,dose,when_text,created_at FROM my_meds WHERE user_id=$1',[uid]),q('SELECT symptom,level,note,created_at FROM symptom_log WHERE user_id=$1 ORDER BY id',[uid]),q('SELECT specialty,question,answer,created_at FROM chats WHERE user_id=$1 ORDER BY id',[uid]),q('SELECT folio,plan,amount,method,status,created_at,confirmed_at FROM payments WHERE user_id=$1 ORDER BY id',[uid])]);
-  res.set('Content-Disposition','attachment; filename="doctor-claro-mis-datos.json"');res.json({exportedAt:new Date().toISOString(),user:publicUser(req.user),profile:profile.rows[0]||null,meds:meds.rows,logs:logs.rows,chats:chats.rows,payments:payments.rows})});
+app.get('/api/account/export',auth,async(req,res)=>{const uid=req.user.id;const[profile,meds,logs,chats,payments,prescriptions,pharmacyOrders]=await Promise.all([q('SELECT age,allergies,conditions,notes FROM profiles WHERE user_id=$1',[uid]),q('SELECT name,dose,when_text,created_at FROM my_meds WHERE user_id=$1',[uid]),q('SELECT symptom,level,note,created_at FROM symptom_log WHERE user_id=$1 ORDER BY id',[uid]),q('SELECT specialty,question,answer,created_at FROM chats WHERE user_id=$1 ORDER BY id',[uid]),q('SELECT folio,plan,amount,method,status,created_at,confirmed_at FROM payments WHERE user_id=$1 ORDER BY id',[uid]),q('SELECT id,reading,detected,note,status,created_at FROM prescriptions WHERE user_id=$1 ORDER BY id',[uid]),q('SELECT folio,items,total,delivery,status,created_at FROM pharmacy_orders WHERE user_id=$1 ORDER BY id',[uid])]);
+  res.set('Content-Disposition','attachment; filename="doctor-claro-mis-datos.json"');res.json({exportedAt:new Date().toISOString(),user:publicUser(req.user),profile:profile.rows[0]||null,meds:meds.rows,logs:logs.rows,chats:chats.rows,payments:payments.rows,prescriptions:prescriptions.rows,pharmacyOrders:pharmacyOrders.rows})});
 app.post('/api/account/change-password',auth,rate(10,15),async(req,res)=>{const{password,newPassword}=req.body||{};if(!newPassword||newPassword.length<8)return res.status(400).json({error:'Nueva contraseña de al menos 8 letras'});
   const u=(await q('SELECT * FROM users WHERE id=$1',[req.user.id])).rows[0];if(!verify(password,u.pass))return res.status(401).json({error:'Contraseña actual incorrecta'});
   await q('UPDATE users SET pass=$1 WHERE id=$2',[hash(newPassword),u.id]);await q('DELETE FROM sessions WHERE user_id=$1 AND token<>$2',[u.id,cookies(req).med_session]);res.json({ok:true})});
 app.delete('/api/account',auth,rate(5,15),async(req,res)=>{const u=(await q('SELECT * FROM users WHERE id=$1',[req.user.id])).rows[0];
   if(u.founder)return res.status(400).json({error:'La cuenta fundadora no se borra desde la app.'});
   if(!verify(req.body?.password,u.pass))return res.status(401).json({error:'Escribe tu contraseña para borrar tu cuenta'});
-  for(const t of ['chats','symptom_log','my_meds','profiles','sessions','payments','support_tickets'])await q(`DELETE FROM ${t} WHERE user_id=$1`,[u.id]);
+  for(const t of ['chats','symptom_log','my_meds','profiles','sessions','payments','support_tickets','prescriptions','pharmacy_orders','appointments','reviews','reminders','appointment_messages','e_prescriptions','doctor_questions','favorites'])await q(`DELETE FROM ${t} WHERE user_id=$1`,[u.id]);
   await q('DELETE FROM users WHERE id=$1',[u.id]);res.setHeader('Set-Cookie','med_session=; Path=/; Max-Age=0');res.json({ok:true,note:'Tu cuenta y tu historial fueron borrados.'})});
+
+// --- Receta con foto + Farmacia Virtual integrada + Médicos en México ---
+function detectMeds(text){const t=norm(text||'');const found=[];
+ for(const m of MEDS){if(norm(m.keys+' '+m.name).split(/\s+/).some(k=>k.length>4&&t.includes(k)))found.push(m.name)}
+ for(const f of FARMACIA){const base=norm(f.name).replace(/\d+.*$/,'').trim();if(base.length>5&&t.includes(base)&&!found.includes(f.name))found.push(f.name);if(found.length>=12)break}
+ return [...new Set(found)].slice(0,12)}
+async function readPrescription(photo,mime,manual){
+ if(process.env.GEMINI_API_KEY){try{
+  const model=process.env.GEMINI_MODEL||'gemini-3.8-flash';
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'x-goog-api-key':process.env.GEMINI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'Lee esta receta médica en español simple, como para 12 años. Lista SOLO lo que se ve: medicamento, dosis e indicación tal como están escritos. Si algo no se lee, di "no se lee". No diagnostiques, no cambies dosis, no recomiendes medicamentos. Termina con: Verifica con tu médico o farmacéutico antes de tomar algo.'},{inline_data:{mime_type:mime,data:photo}}]}]})});
+  const d=await r.json();const txt=d?.candidates?.[0]?.content?.parts?.map(x=>x.text).join('\n');
+  if(txt)return{reading:txt,source:'ia'};
+ }catch(e){console.error('[receta]',e.message)}}
+ const det=detectMeds(manual);
+ return{reading:manual?`Lo que escribiste de tu receta:\n${manual}\n\nMedicamentos reconocidos: ${det.join(', ')||'ninguno seguro'}.\nVerifica con tu médico o farmacéutico antes de tomar algo.`:'Foto guardada. Escribe abajo lo que dice tu receta para explicártelo simple, o la farmacia la revisará al surtir. Verifica con tu médico o farmacéutico antes de tomar algo.',source:'manual'}}
+app.get('/api/farmacia',(req,res)=>{const qy=norm(req.query.q||'');const cat=req.query.cat||'';
+ let items=FARMACIA.filter(f=>(!cat||f.category===cat)&&(!qy||norm(f.name+' '+f.presentation+' '+f.category).includes(qy)));
+ res.json({total:FARMACIA.length,rx:FARMACIA.filter(x=>x.requiresRx).length,categories:[...new Set(FARMACIA.map(x=>x.category))],items:items.slice(0,120),
+ note:'Precios de referencia de tu Farmacia Virtual; se confirman al surtir. Lo marcado «Con receta» NO se vende sin receta verificada. Antibióticos y controlados solo con receta válida.'})});
+app.post('/api/prescriptions',requireActive,rate(20,15),async(req,res)=>{try{
+ const{photo,note,manual}=req.body||{};const m=String(photo||'').match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+ if(!m)return res.status(400).json({error:'Sube una foto de tu receta (JPG o PNG).'});
+ if(m[2].length>1400000)return res.status(400).json({error:'Foto muy grande. Tómala de nuevo, se comprime sola.'});
+ const out=await readPrescription(m[2],m[1],String(manual||'').slice(0,2000));
+ const detected=detectMeds((out.reading||'')+' '+(manual||''));
+ const r=await q('INSERT INTO prescriptions(user_id,photo,reading,detected,note) VALUES($1,$2,$3,$4,$5) RETURNING id,reading,detected,status,created_at',[req.user.id,photo,out.reading,JSON.stringify(detected),String(note||'').slice(0,500)]);
+ res.status(201).json({ok:true,prescription:r.rows[0],detected,source:out.source,
+  farmaciaMatches:FARMACIA.filter(f=>detected.some(d=>norm(f.name).includes(norm(d).split(' ')[0]))).slice(0,12),
+  aviso:'Lectura simple de apoyo: puede equivocarse. No cambies dosis. La farmacia verifica tu receta antes de surtir lo que la requiere.'});
+}catch(e){res.status(500).json({error:e.message})}});
+app.get('/api/prescriptions',requireActive,async(req,res)=>{const r=await q('SELECT id,reading,detected,note,status,created_at FROM prescriptions WHERE user_id=$1 ORDER BY id DESC LIMIT 20',[req.user.id]);res.json({prescriptions:r.rows})});
+app.get('/api/prescriptions/:id/photo',auth,async(req,res)=>{const r=await q('SELECT photo FROM prescriptions WHERE id=$1 AND (user_id=$2 OR $3)',[req.params.id,req.user.id,!!req.user.founder]);if(!r.rows[0])return res.status(404).json({error:'No encontrada'});const m=r.rows[0].photo.match(/^data:(image\/\w+);base64,(.+)$/);res.type(m[1]).set('Cache-Control','private,no-store').send(Buffer.from(m[2],'base64'))});
+app.delete('/api/prescriptions/:id',requireActive,async(req,res)=>{await q('DELETE FROM prescriptions WHERE id=$1 AND user_id=$2',[req.params.id,req.user.id]);res.json({ok:true})});
+app.post('/api/farmacia/order',requireActive,rate(20,15),async(req,res)=>{try{
+ const itemsIn=Array.isArray(req.body?.items)?req.body.items.slice(0,30):[];
+ if(!itemsIn.length)return res.status(400).json({error:'Agrega productos de la farmacia.'});
+ const items=[];let total=0,needsRx=false;
+ for(const it of itemsIn){const f=FARMACIA.find(x=>x.id===Number(it.id));if(!f)return res.status(400).json({error:'Producto no válido'});
+  const qty=Math.min(10,Math.max(1,Number(it.qty)||1));items.push({id:f.id,name:f.name,presentation:f.presentation,price:f.price,qty,requiresRx:f.requiresRx});total+=f.price*qty;if(f.requiresRx)needsRx=true}
+ let rxId=Number(req.body?.prescriptionId)||null;
+ if(needsRx){if(!rxId)return res.status(400).json({error:'Tu pedido trae medicamentos con receta: sube primero la foto de tu receta y elígela. Sin receta verificada no se surten.'});
+  const rx=(await q('SELECT id FROM prescriptions WHERE id=$1 AND user_id=$2',[rxId,req.user.id])).rows[0];if(!rx)return res.status(400).json({error:'Esa receta no es tuya o no existe.'})}
+ const folio='FAR-'+Date.now().toString(36).toUpperCase()+'-'+crypto.randomInt(1000,10000);
+ const status=needsRx?'pendiente_verificacion_receta':'pendiente';
+ await q('INSERT INTO pharmacy_orders(folio,user_id,items,total,delivery,address,phone,prescription_id,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+  [folio,req.user.id,JSON.stringify(items),total.toFixed(2),req.body?.delivery==='domicilio'?'domicilio':'recoger',String(req.body?.address||'').slice(0,300),String(req.body?.phone||'').slice(0,30),rxId,status]);
+ const info=paymentInfo();
+ res.status(201).json({ok:true,folio,total:+total.toFixed(2),status,needsRx,concepto:'farmacia',clabe:info.clabe,titular:info.titular,
+  whatsapp:'https://wa.me/529981838125?text='+encodeURIComponent(`Pedido Farmacia Doctor Claro ${folio} por $${total.toFixed(2)} MXN. ${needsRx?'Ya subí mi receta en la app para verificación.':''}`),
+  note:needsRx?'Pedido recibido. Primero se verifica tu receta; no pagues hasta que te confirmen que se puede surtir.':'Pedido recibido. Te confirman existencia y total final antes de surtir.'});
+}catch(e){res.status(500).json({error:e.message})}});
+app.get('/api/farmacia/orders',requireActive,async(req,res)=>{const r=await q('SELECT folio,items,total,delivery,status,prescription_id,created_at FROM pharmacy_orders WHERE user_id=$1 ORDER BY id DESC LIMIT 20',[req.user.id]);res.json({orders:r.rows})});
+app.get('/api/founder/farmacia',auth,async(req,res)=>{if(!req.user.founder)return res.status(403).json({error:'Solo fundador'});
+ const r=await q('SELECT o.*,u.username FROM pharmacy_orders o JOIN users u ON u.id=o.user_id ORDER BY o.id DESC LIMIT 50');res.json({orders:r.rows})});
+app.post('/api/founder/farmacia/decide',auth,async(req,res)=>{if(!req.user.founder)return res.status(403).json({error:'Solo fundador'});
+ const st=['verificada','surtida','rechazada','pendiente'].includes(req.body?.status)?req.body.status:null;if(!st)return res.status(400).json({error:'Estado no válido'});
+ await q('UPDATE pharmacy_orders SET status=$1 WHERE id=$2',[st,Number(req.body.orderId)]);
+ if(st==='verificada')await q("UPDATE prescriptions SET status='verificada' WHERE id=(SELECT prescription_id FROM pharmacy_orders WHERE id=$1)",[Number(req.body.orderId)]);
+ res.json({ok:true})});
+const ESTADOS_MX=['Aguascalientes','Baja California','Baja California Sur','Campeche','Chiapas','Chihuahua','Ciudad de México','Coahuila','Colima','Durango','Estado de México','Guanajuato','Guerrero','Hidalgo','Jalisco','Michoacán','Morelos','Nayarit','Nuevo León','Oaxaca','Puebla','Querétaro','Quintana Roo','San Luis Potosí','Sinaloa','Sonora','Tabasco','Tamaulipas','Tlaxcala','Veracruz','Yucatán','Zacatecas'];
+app.get('/api/medicos',(req,res)=>{const estado=String(req.query.estado||'').slice(0,60),ciudad=String(req.query.ciudad||'').slice(0,80),esp=String(req.query.especialidad||'').slice(0,80),tipo=String(req.query.tipo||'médico').slice(0,40);
+ const lugar=[ciudad,estado,'México'].filter(Boolean).join(', ');
+ const buscar=q=>({label:q,maps:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)});
+ const base=`${tipo} ${esp}`.trim();
+ res.json({estados:ESTADOS_MX,especialidades:SPECIALTIES.map(s=>s.name),lugar,
+  nota:'Directorio por búsqueda en Google Maps de todo México: no inventamos médicos. Verifica cédula, reseñas y llama antes de ir. Urgencias: 911.',
+  enlaces:[buscar(`${base} en ${lugar}`),buscar(`consultorio ${esp||'médico'} cerca de ${lugar}`),buscar(`hospital en ${lugar}`),buscar(`clínica en ${lugar}`),buscar(`urgencias 24 horas en ${lugar}`),buscar(`farmacia en ${lugar}`)]})});
+
+// --- Citas, perfiles médicos, reseñas, videoconsulta, recordatorios ---
+// Funciones tipo directorio médico (sin copiar textos ni marca de nadie).
+// Sin GPS: la búsqueda es por estado/ciudad escritos por la persona.
+const SLOTS=['09:00','10:00','11:00','12:00','13:00','16:00','17:00','18:00','19:00'];
+async function doctorCard(d){
+ const r=(await q('SELECT rating FROM reviews WHERE doctor_id=$1',[d.id])).rows;
+ const avg=r.length?+(r.reduce((a,x)=>a+x.rating,0)/r.length).toFixed(1):null;
+ return {...d,rating:avg,reviews:r.length,modes:String(d.modes||'').split(',').filter(Boolean)}}
+app.get('/api/doctors',async(req,res)=>{try{
+ const qy=norm(req.query.q||''),esp=norm(req.query.specialty||''),st=norm(req.query.state||''),mode=req.query.mode||'',sort=req.query.sort||'rating';
+ let rows=(await q('SELECT * FROM doctor_profiles WHERE verified=TRUE AND active=TRUE ORDER BY id')).rows;
+ rows=rows.filter(d=>(!qy||norm(d.name+' '+d.specialty+' '+d.city+' '+d.state+' '+(d.services||'')).includes(qy))&&(!esp||norm(d.specialty).includes(esp))&&(!st||norm(d.state||'').includes(st))&&(!mode||String(d.modes).includes(mode)));
+ let cards=[];for(const d of rows)cards.push(await doctorCard(d));
+ if(sort==='price')cards.sort((a,b)=>(a.price||0)-(b.price||0));else cards.sort((a,b)=>(b.rating||0)-(a.rating||0)||b.reviews-a.reviews);
+ res.json({doctors:cards,slots:SLOTS,note:cards.length?'Perfiles verificados por Doctor Claro. Revisa cédula y reseñas antes de agendar.':'Aún no hay perfiles médicos verificados publicados. Mientras, busca médicos en todo México en la pestaña Médicos (Google Maps, sin GPS).'})}catch(e){res.status(500).json({error:e.message})}});
+app.get('/api/doctors/:id',async(req,res)=>{const d=(await q('SELECT * FROM doctor_profiles WHERE id=$1 AND verified=TRUE AND active=TRUE',[req.params.id])).rows[0];
+ if(!d)return res.status(404).json({error:'Perfil no encontrado'});
+ const rev=(await q('SELECT r.rating,r.comment,r.created_at,u.name FROM reviews r JOIN users u ON u.id=r.user_id WHERE r.doctor_id=$1 ORDER BY r.id DESC LIMIT 30',[d.id])).rows;
+ res.json({doctor:await doctorCard(d),reviews:rev,slots:SLOTS})});
+app.post('/api/doctors',auth,rate(10,15),async(req,res)=>{try{
+ const b=req.body||{};if(!b.name||!b.specialty)return res.status(400).json({error:'Nombre y especialidad del médico'});
+ const modes=['video','presencial','chat'].filter(m=>String(b.modes||'video,presencial,chat').includes(m)).join(',')||'video';
+ const verified=!!req.user.founder&&b.verified===true;
+ const r=await q('INSERT INTO doctor_profiles(user_id,name,specialty,cedula,bio,price,city,state,modes,services,languages,experience,insurances,verified) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *',
+  [req.user.founder?null:req.user.id,String(b.name).slice(0,100),String(b.specialty).slice(0,80),String(b.cedula||'').slice(0,40),String(b.bio||'').slice(0,800),Math.max(0,Number(b.price)||0),String(b.city||'').slice(0,80),String(b.state||'').slice(0,60),modes,String(b.services||'').slice(0,400),String(b.languages||'Español').slice(0,120),Math.max(0,Number(b.experience)||0),String(b.insurances||'').slice(0,200),verified]);
+ res.status(201).json({ok:true,doctor:r.rows[0],note:verified?'Perfil publicado y verificado.':'Perfil recibido: se publica cuando Doctor Claro verifique la cédula.'})}catch(e){res.status(500).json({error:e.message})}});
+app.get('/api/founder/doctors',auth,async(req,res)=>{if(!req.user.founder)return res.status(403).json({error:'Solo fundador'});
+ const rows=(await q('SELECT * FROM doctor_profiles ORDER BY id DESC LIMIT 100')).rows;res.json({doctors:rows})});
+app.post('/api/founder/doctors/decide',auth,async(req,res)=>{if(!req.user.founder)return res.status(403).json({error:'Solo fundador'});
+ const id=Number(req.body?.doctorId);if(!id)return res.status(400).json({error:'Médico'});
+ if(req.body?.action==='verify')await q('UPDATE doctor_profiles SET verified=TRUE,active=TRUE WHERE id=$1',[id]);
+ else if(req.body?.action==='hide')await q('UPDATE doctor_profiles SET active=FALSE WHERE id=$1',[id]);
+ else if(req.body?.action==='show')await q('UPDATE doctor_profiles SET active=TRUE WHERE id=$1',[id]);
+ else return res.status(400).json({error:'Acción no válida'});res.json({ok:true})});
+app.get('/api/doctors/:id/slots',async(req,res)=>{const date=String(req.query.date||'');
+ const booked=(await q("SELECT time FROM appointments WHERE doctor_id=$1 AND date=$2 AND status IN ('pendiente','confirmada')",[req.params.id,date])).rows.map(x=>x.time);
+ res.json({date,slots:SLOTS.map(t=>({time:t,free:!booked.includes(t)}))})});
+function apptOut(a){const out={...a};out.videoLink=(a.mode==='video'&&a.status==='confirmada'&&a.video_room)?'https://meet.jit.si/'+a.video_room:null;delete out.video_room;return out}
+app.post('/api/appointments',requireActive,rate(20,15),async(req,res)=>{try{
+ const b=req.body||{};const doc=(await q('SELECT * FROM doctor_profiles WHERE id=$1 AND verified=TRUE AND active=TRUE',[Number(b.doctorId)])).rows[0];
+ if(!doc)return res.status(400).json({error:'Elige un médico verificado'});
+ if(!['video','presencial','chat'].includes(b.mode)||!String(doc.modes).includes(b.mode))return res.status(400).json({error:'Ese médico no ofrece ese tipo de consulta'});
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(b.date||'')||!SLOTS.includes(b.time))return res.status(400).json({error:'Elige fecha y horario'});
+ if(new Date(b.date+'T'+b.time+':00')<new Date())return res.status(400).json({error:'Ese horario ya pasó'});
+ const clash=(await q("SELECT id FROM appointments WHERE doctor_id=$1 AND date=$2 AND time=$3 AND status IN ('pendiente','confirmada')",[doc.id,b.date,b.time])).rows[0];
+ if(clash)return res.status(409).json({error:'Ese horario ya está ocupado. Elige otro.'});
+ const folio='CITA-'+Date.now().toString(36).toUpperCase()+'-'+crypto.randomInt(1000,10000);
+ const room='doctorclaro-'+crypto.randomBytes(9).toString('hex');
+ const r=await q('INSERT INTO appointments(folio,user_id,doctor_id,mode,date,time,reason,video_room) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *',
+  [folio,req.user.id,doc.id,b.mode,b.date,b.time,String(b.reason||'').slice(0,500),room]);
+ // Recordatorio automático 1 hora antes
+ await q('INSERT INTO reminders(user_id,title,kind,when_at,note) VALUES($1,$2,$3,$4,$5)',
+  [req.user.id,`Cita con ${doc.name}`, 'cita', b.date+'T'+b.time, `Folio ${folio} · ${b.mode}. Llega 10 minutos antes.`]);
+ res.status(201).json({ok:true,appointment:apptOut(r.rows[0]),doctor:doc.name,price:doc.price,
+  note:'Cita solicitada. Cuando se confirme, aquí verás el botón de videoconsulta si elegiste video. Te dejamos un recordatorio.'})}catch(e){res.status(500).json({error:e.message})}});
+app.get('/api/appointments',requireActive,async(req,res)=>{
+ const rows=(await q('SELECT a.*,d.name doctor_name,d.specialty,d.price FROM appointments a JOIN doctor_profiles d ON d.id=a.doctor_id WHERE a.user_id=$1 ORDER BY a.date DESC,a.time DESC LIMIT 50',[req.user.id])).rows;
+ res.json({appointments:rows.map(apptOut)})});
+app.put('/api/appointments/:id',requireActive,async(req,res)=>{try{
+ const a=(await q('SELECT * FROM appointments WHERE id=$1 AND user_id=$2',[req.params.id,req.user.id])).rows[0];
+ if(!a||!['pendiente','confirmada'].includes(a.status))return res.status(400).json({error:'Esa cita ya no se puede mover'});
+ const{date,time}=req.body||{};if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||!SLOTS.includes(time))return res.status(400).json({error:'Elige fecha y horario'});
+ const clash=(await q("SELECT id FROM appointments WHERE doctor_id=$1 AND date=$2 AND time=$3 AND id<>$4 AND status IN ('pendiente','confirmada')",[a.doctor_id,date,time,a.id])).rows[0];
+ if(clash)return res.status(409).json({error:'Ese horario ya está ocupado'});
+ await q("UPDATE appointments SET date=$1,time=$2,status='pendiente' WHERE id=$3",[date,time,a.id]);
+ res.json({ok:true,note:'Cita reagendada, queda pendiente de confirmar.'})}catch(e){res.status(500).json({error:e.message})}});
+app.delete('/api/appointments/:id',requireActive,async(req,res)=>{
+ await q("UPDATE appointments SET status='cancelada' WHERE id=$1 AND user_id=$2 AND status IN ('pendiente','confirmada')",[req.params.id,req.user.id]);
+ res.json({ok:true,note:'Cita cancelada.'})});
+app.get('/api/founder/appointments',auth,async(req,res)=>{if(!req.user.founder)return res.status(403).json({error:'Solo fundador'});
+ const rows=(await q('SELECT a.*,d.name doctor_name,u.username,u.name patient FROM appointments a JOIN doctor_profiles d ON d.id=a.doctor_id JOIN users u ON u.id=a.user_id ORDER BY a.date,a.time LIMIT 100')).rows;
+ res.json({appointments:rows.map(apptOut)})});
+app.post('/api/founder/appointments/decide',auth,async(req,res)=>{if(!req.user.founder)return res.status(403).json({error:'Solo fundador'});
+ const st=['confirmada','cancelada','completada','pendiente'].includes(req.body?.status)?req.body.status:null;
+ if(!st)return res.status(400).json({error:'Estado no válido'});
+ await q('UPDATE appointments SET status=$1 WHERE id=$2',[st,Number(req.body.appointmentId)]);res.json({ok:true})});
+async function apptAccess(req,id){const a=(await q('SELECT a.*,d.user_id doctor_user_id,d.name doctor_name FROM appointments a JOIN doctor_profiles d ON d.id=a.doctor_id WHERE a.id=$1',[id])).rows[0];
+ if(!a)return null;if(req.user.founder||a.user_id===req.user.id||a.doctor_user_id===req.user.id)return a;return null}
+app.get('/api/appointments/:id/messages',auth,async(req,res)=>{const a=await apptAccess(req,req.params.id);if(!a)return res.status(404).json({error:'Cita no encontrada'});
+ const rows=(await q('SELECT m.*,u.name FROM appointment_messages m JOIN users u ON u.id=m.user_id WHERE m.appointment_id=$1 ORDER BY m.id',[a.id])).rows;
+ res.json({messages:rows,appointment:apptOut(a)})});
+app.post('/api/appointments/:id/messages',auth,rate(60,15),async(req,res)=>{const a=await apptAccess(req,req.params.id);if(!a)return res.status(404).json({error:'Cita no encontrada'});
+ const body=String(req.body?.body||'').trim().slice(0,1000);if(!body)return res.status(400).json({error:'Escribe tu mensaje'});
+ const r=await q('INSERT INTO appointment_messages(appointment_id,user_id,body) VALUES($1,$2,$3) RETURNING *',[a.id,req.user.id,body]);
+ res.status(201).json({ok:true,message:r.rows[0],note:'Mensaje guardado en tu cita. Urgencias: 911.'})});
+app.post('/api/appointments/:id/prescription',auth,async(req,res)=>{
+ const a=await apptAccess(req,req.params.id);if(!a)return res.status(404).json({error:'Cita no encontrada'});
+ if(!(req.user.founder||a.doctor_user_id===req.user.id))return res.status(403).json({error:'Solo el médico emite la receta'});
+ if(a.status!=='completada')return res.status(400).json({error:'Primero marca la cita como completada'});
+ const body=String(req.body?.body||'').trim().slice(0,3000);if(!body)return res.status(400).json({error:'Escribe la receta'});
+ const r=await q('INSERT INTO e_prescriptions(appointment_id,user_id,doctor_id,body) VALUES($1,$2,$3,$4) RETURNING *',[a.id,a.user_id,a.doctor_id,body]);
+ res.status(201).json({ok:true,prescription:r.rows[0],note:'Receta digital guardada para el paciente. No sustituye la receta oficial firmada cuando la ley la exige.'})});
+app.get('/api/my-prescriptions-digital',requireActive,async(req,res)=>{
+ const rows=(await q('SELECT e.*,d.name doctor_name,d.cedula FROM e_prescriptions e JOIN doctor_profiles d ON d.id=e.doctor_id WHERE e.user_id=$1 ORDER BY e.id DESC',[req.user.id])).rows;
+ res.json({prescriptions:rows})});
+app.post('/api/reviews',requireActive,rate(10,15),async(req,res)=>{try{
+ const a=(await q('SELECT * FROM appointments WHERE id=$1 AND user_id=$2',[Number(req.body?.appointmentId),req.user.id])).rows[0];
+ if(!a)return res.status(400).json({error:'Elige tu cita'});
+ if(a.status!=='completada')return res.status(400).json({error:'Puedes reseñar cuando la cita esté completada'});
+ const rating=Math.min(5,Math.max(1,Number(req.body?.rating)||0));if(!rating)return res.status(400).json({error:'Califica de 1 a 5 estrellas'});
+ const r=await q('INSERT INTO reviews(user_id,doctor_id,appointment_id,rating,comment) VALUES($1,$2,$3,$4,$5) RETURNING *',
+  [req.user.id,a.doctor_id,a.id,rating,String(req.body?.comment||'').slice(0,600)]);
+ res.status(201).json({ok:true,review:r.rows[0]})}catch(e){res.status(400).json({error:'Ya reseñaste esa cita'})}});
+app.post('/api/favorites/:doctorId',requireActive,async(req,res)=>{
+ const ex=(await q('SELECT id FROM favorites WHERE user_id=$1 AND doctor_id=$2',[req.user.id,Number(req.params.doctorId)])).rows[0];
+ if(ex){await q('DELETE FROM favorites WHERE id=$1',[ex.id]);return res.json({ok:true,favorite:false})}
+ await q('INSERT INTO favorites(user_id,doctor_id) VALUES($1,$2)',[req.user.id,Number(req.params.doctorId)]);
+ res.json({ok:true,favorite:true})});
+app.get('/api/reminders',requireActive,async(req,res)=>{
+ const rows=(await q('SELECT * FROM reminders WHERE user_id=$1 ORDER BY when_at LIMIT 100',[req.user.id])).rows;
+ res.json({reminders:rows})});
+app.post('/api/reminders',requireActive,rate(30,15),async(req,res)=>{
+ const b=req.body||{};if(!b.title||!b.when_at)return res.status(400).json({error:'Título y fecha/hora del recordatorio'});
+ const r=await q('INSERT INTO reminders(user_id,title,kind,when_at,repeat_text,note) VALUES($1,$2,$3,$4,$5,$6) RETURNING *',
+  [req.user.id,String(b.title).slice(0,120),['cita','medicamento','otro'].includes(b.kind)?b.kind:'otro',String(b.when_at).slice(0,40),String(b.repeat||'').slice(0,40),String(b.note||'').slice(0,300)]);
+ res.status(201).json({ok:true,reminder:r.rows[0]})});
+app.put('/api/reminders/:id',requireActive,async(req,res)=>{
+ await q('UPDATE reminders SET done=$1 WHERE id=$2 AND user_id=$3',[req.body?.done===true,req.params.id,req.user.id]);res.json({ok:true})});
+app.delete('/api/reminders/:id',requireActive,async(req,res)=>{
+ await q('DELETE FROM reminders WHERE id=$1 AND user_id=$2',[req.params.id,req.user.id]);res.json({ok:true})});
+app.post('/api/doctor-questions',requireActive,rate(20,15),async(req,res)=>{
+ const qtext=String(req.body?.question||'').trim().slice(0,1500);if(qtext.length<10)return res.status(400).json({error:'Escribe tu pregunta completa'});
+ const r=await q('INSERT INTO doctor_questions(user_id,specialty,question) VALUES($1,$2,$3) RETURNING id,status,created_at',
+  [req.user.id,String(req.body?.specialty||'').slice(0,80),qtext]);
+ res.status(201).json({ok:true,question:r.rows[0],note:'Pregunta enviada al médico. No es para urgencias: 911.'})});
+app.get('/api/doctor-questions',requireActive,async(req,res)=>{
+ const rows=req.user.founder?(await q('SELECT dq.*,u.username FROM doctor_questions dq JOIN users u ON u.id=dq.user_id ORDER BY dq.id DESC LIMIT 50')).rows
+  :(await q('SELECT * FROM doctor_questions WHERE user_id=$1 ORDER BY id DESC LIMIT 30',[req.user.id])).rows;
+ res.json({questions:rows})});
+app.post('/api/founder/doctor-questions/answer',auth,async(req,res)=>{if(!req.user.founder)return res.status(403).json({error:'Solo fundador'});
+ const ans=String(req.body?.answer||'').trim().slice(0,3000);if(!ans)return res.status(400).json({error:'Escribe la respuesta'});
+ await q("UPDATE doctor_questions SET answer=$1,status='respondida' WHERE id=$2",[ans,Number(req.body.questionId)]);res.json({ok:true})});
+
+
 app.post('/api/support',rate(10,15),async(req,res)=>{try{const{topic,message,email}=req.body||{};if(!message||String(message).length<5||String(message).length>2000)return res.status(400).json({error:'Escribe tu mensaje de soporte'});
   let uid=null;const t=cookies(req).med_session;if(t){const r=await q('SELECT user_id FROM sessions WHERE token=$1',[t]);uid=r.rows[0]?.user_id||null}
   const r=await q('INSERT INTO support_tickets(user_id,email,topic,message) VALUES($1,$2,$3,$4) RETURNING id',[uid,(email||'').slice(0,120)||null,String(topic||'soporte').slice(0,60),String(message).slice(0,2000)]);

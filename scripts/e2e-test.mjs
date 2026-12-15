@@ -40,4 +40,31 @@ let c3='';const r3=await fetch(base+'/api/register',{method:'POST',headers:{'Con
 const r4=await fetch(base+'/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'recupera1',code:d3.recoveryCode,password:'87654321'})});t('recuperar con codigo',r4.status===200);
 const cookieDel=r4.headers.get('set-cookie').split(';')[0];
 const r5=await fetch(base+'/api/account',{method:'DELETE',headers:{'Content-Type':'application/json',cookie:cookieDel},body:JSON.stringify({password:'87654321'})});t('borrar cuenta',r5.status===200);
+
+// Citas, perfiles, reseñas, video, recordatorios, receta digital (sin GPS)
+({d}=await req('/api/doctors','POST',{name:'Dr. Hermano Prueba',specialty:'Medicina general',cedula:'1234567',price:250,city:'Cancún',state:'Quintana Roo',bio:'Médico de la casa',services:'videoconsulta, revisión',experience:10,verified:true}));
+t('perfil medico verificado fundador',d.doctor?.verified===true);const docId=d.doctor.id;
+({d}=await req('/api/doctors?q=cancun'));t('buscar medicos sin gps',d.doctors.length===1&&d.doctors[0].id===docId);
+const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
+({d}=await req2('/api/appointments','POST',{doctorId:docId,mode:'video',date:tomorrow,time:'10:00',reason:'revisión'}));
+t('cita video solicitada',!!d.appointment?.folio&&d.appointment.status==='pendiente');t('video oculto sin confirmar',!d.appointment.videoLink);
+const apptId=d.appointment.id;
+rr=await req2('/api/appointments','POST',{doctorId:docId,mode:'video',date:tomorrow,time:'10:00'});t('horario ocupado 409',rr.r.status===409);
+({d}=await req2('/api/reminders'));t('recordatorio automatico cita',d.reminders.length>=1);
+({d}=await req2('/api/reminders','POST',{title:'Tomar medicamento',kind:'medicamento',when_at:tomorrow+'T08:00',repeat:'todos los días'}));t('recordatorio medicamento',!!d.reminder?.id);
+await req('/api/founder/appointments/decide','POST',{appointmentId:apptId,status:'confirmada'});
+({d}=await req2('/api/appointments'));t('videoconsulta al confirmar',!!d.appointments[0].videoLink);
+({d}=await req2(`/api/appointments/${apptId}/messages`,'POST',{body:'Hola doctor'}));t('chat cita',!!d.message?.id);
+rr=await req2('/api/reviews','POST',{appointmentId:apptId,rating:5,comment:'Muy claro'});t('resena antes de completar bloqueada',rr.r.status===400);
+await req('/api/founder/appointments/decide','POST',{appointmentId:apptId,status:'completada'});
+({d}=await req(`/api/appointments/${apptId}/prescription`,'POST',{body:'Paracetamol 500 mg, 1 cada 8 horas si hay dolor. Verifica con tu medico.'}));t('receta digital',!!d.prescription?.id);
+({d}=await req2('/api/my-prescriptions-digital'));t('paciente ve receta digital',d.prescriptions.length===1);
+({d}=await req2('/api/reviews','POST',{appointmentId:apptId,rating:5,comment:'Muy claro'}));t('resena tras completar',d.review?.rating===5);
+({d}=await req('/api/doctors'));t('rating en perfil',d.doctors[0].rating===5&&d.doctors[0].reviews===1);
+({d}=await req2('/api/doctor-questions','POST',{specialty:'Medicina general',question:'Quiero una segunda opinion de mi tratamiento'}));t('pregunta escrita',!!d.question?.id);
+const qid=d.question.id;await req('/api/founder/doctor-questions/answer','POST',{questionId:qid,answer:'Respuesta simple del medico.'});
+({d}=await req2('/api/doctor-questions'));t('respuesta medico',d.questions[0].status==='respondida');
+const homeHtml=await (await fetch(base+'/')).text();t('sin gps en pantalla',!homeHtml.includes('geolocation')&&!homeHtml.includes('Cerca de mí'));
+t('pestana citas',homeHtml.includes('view-citas'));
+
 console.log(`\n${ok} ok, ${fail} fail`);process.exit(fail?1:0);

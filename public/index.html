@@ -8,7 +8,7 @@ input,textarea,select{width:100%;padding:12px;border:1px solid #bcd8d1;border-ra
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tile{background:#f2faf7;border:1px solid #d5ebe4;border-radius:16px;padding:14px;cursor:pointer;text-align:left;color:#12332b}
 .tile b{display:block;margin:6px 0}.tile span{font-size:13px;color:#456}.icon{font-size:30px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #d5ebe4;display:flex;justify-content:space-around;padding:8px env(safe-area-inset-bottom);z-index:5}
-nav button{background:none;color:#0b5c4c;font-size:13px;padding:6px}nav button.on{font-weight:800;text-decoration:underline}
+nav button{background:none;color:#0b5c4c;font-size:11px;padding:6px 2px}nav button.on{font-weight:800;text-decoration:underline}
 .warn{background:#fff3cd;border:1px solid #f0d48a}.danger{background:#fdecea;border:1px solid #f3b3ae}.chat{white-space:pre-wrap;line-height:1.55;background:#f2faf7;border-radius:14px;padding:14px}
 .hidden{display:none}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}small{color:#567}</style></head><body>
 <header style="display:flex;gap:14px;align-items:center"><img src="/icon-192.png" alt="Logo Doctor Claro" width="64" height="64" style="border-radius:16px;box-shadow:0 4px 14px #0004"><div><h1>Doctor Claro</h1><div class="sub">Médico virtual con explicaciones claras y simples</div></div></header>
@@ -58,6 +58,72 @@ nav button{background:none;color:#0b5c4c;font-size:13px;padding:6px}nav button.o
 <button class="sec" onclick="changePass()">Cambiar contraseña</button>
 <input id="delPass" type="password" placeholder="Contraseña para borrar mi cuenta">
 <button class="red" onclick="deleteAccount()">Borrar mi cuenta y mi historial</button></div></section>
+
+
+<section id="view-citas" class="view hidden">
+<div class="card"><h2>📅 Citas con médicos verificados</h2>
+<p>Busca por nombre, especialidad o estado. <b>Sin GPS.</b> Ve precio, reseñas y horarios antes de agendar: presencial, <b>videoconsulta</b> o chat.</p>
+<input id="docQ" placeholder="Buscar: cardiólogo, Cancún, diabetes…" oninput="loadDoctors()">
+<div class="row"><select id="docMode" onchange="loadDoctors()"><option value="">Presencial, video o chat</option><option value="video">📹 Videoconsulta</option><option value="presencial">🏥 Presencial</option><option value="chat">💬 Chat</option></select>
+<select id="docSort" onchange="loadDoctors()"><option value="rating">Mejor calificados</option><option value="price">Más baratos</option></select></div>
+<div id="docList"><small>Cargando médicos…</small></div><div id="docDetail"></div></div>
+<div class="card"><h3>🗓️ Agendar cita</h3>
+<select id="apptDoctor"></select>
+<select id="apptMode"><option value="video">📹 Videoconsulta</option><option value="presencial">🏥 Presencial</option><option value="chat">💬 Chat</option></select>
+<input id="apptDate" type="date" onchange="loadSlots()"><select id="apptTime"></select>
+<input id="apptReason" placeholder="Motivo (ej. revisión de presión)">
+<button onclick="bookAppt()">Agendar cita</button><div id="apptResult"></div>
+<h3>Mis citas</h3><div id="myAppts"><small>Entra primero.</small></div>
+<div id="apptChat"></div><h3>📄 Mis recetas digitales</h3><div id="myERx"></div></div>
+<div class="card"><h3>✍️ Pregunta escrita / segunda opinión</h3>
+<input id="dqSpec" placeholder="Especialidad (ej. Cardiología)">
+<textarea id="dqText" rows="3" placeholder="Escribe tu pregunta para el médico. No es para urgencias: 911."></textarea>
+<button onclick="askDoctorQ()">Enviar pregunta</button><div id="myDQ"></div></div>
+<div class="card"><h3>⏰ Recordatorios</h3>
+<p><small>De citas y medicamentos. Activa los avisos y la app te recuerda aquí.</small></p>
+<button class="sec" onclick="enableNotifs()">🔔 Activar avisos</button>
+<input id="remTitle" placeholder="Ej. Tomar mi medicamento">
+<div class="row"><select id="remKind"><option value="medicamento">💊 Medicamento</option><option value="cita">📅 Cita</option><option value="otro">⏰ Otro</option></select>
+<input id="remWhen" type="datetime-local"></div>
+<input id="remRepeat" placeholder="Repetir (ej. todos los días 8 am)">
+<button onclick="addReminder()">Guardar recordatorio</button><div id="myRems"></div></div>
+<div class="card"><h3>👨‍⚕️ ¿Eres médico? Crea tu perfil</h3>
+<p><small>Tu perfil se publica cuando Doctor Claro verifique tu cédula. El fundador puede dar de alta y verificar al médico de la casa.</small></p>
+<input id="dpName" placeholder="Nombre completo"><input id="dpSpec" placeholder="Especialidad">
+<input id="dpCedula" placeholder="Cédula profesional"><input id="dpPrice" type="number" placeholder="Precio de consulta MXN">
+<div class="row"><input id="dpCity" placeholder="Ciudad"><input id="dpState" placeholder="Estado"></div>
+<input id="dpServices" placeholder="Servicios (ej. videoconsulta, revisión, ultrasonido)">
+<input id="dpExp" type="number" placeholder="Años de experiencia">
+<textarea id="dpBio" rows="2" placeholder="Cuéntale al paciente quién eres, simple y claro"></textarea>
+<button onclick="createDoctorProfile()">Enviar mi perfil</button><div id="dpResult"></div>
+<div id="founderDocs"></div></div></section>
+<section id="view-far" class="view hidden">
+<div class="card"><h2>📷 Foto a mi receta</h2>
+<p>Sube o toma la foto de tu receta. Se guarda en tu cuenta y te la explicamos simple. <b>Puede equivocarse al leer: no cambies dosis.</b> La farmacia verifica la receta antes de surtir lo que la requiere.</p>
+<input id="rxPhoto" type="file" accept="image/*" capture="environment">
+<img id="rxPreview" class="hidden" style="max-width:100%;border-radius:14px" alt="Foto de tu receta">
+<textarea id="rxManual" rows="3" placeholder="Opcional: escribe lo que dice tu receta (medicamento, dosis, cada cuánto)"></textarea>
+<button onclick="uploadRx()">Guardar y leer mi receta</button><div id="rxResult"></div>
+<h3>Mis recetas guardadas</h3><div id="myRx"><small>Entra primero.</small></div></div>
+<div class="card"><h2>🏪 Farmacia Virtual</h2>
+<p><small id="farNote">Precios de referencia; se confirman al surtir. <b>«Con receta» no se vende sin receta verificada.</b></small></p>
+<input id="farQ" placeholder="Buscar: paracetamol, suero, pañales…" oninput="loadFarmacia()">
+<select id="farCat" onchange="loadFarmacia()"><option value="">Todas las categorías</option></select>
+<div id="farItems" class="grid"></div></div>
+<div class="card"><h3>🛒 Mi pedido</h3><div id="cart"><small>Vacío. Toca «Agregar» en un producto.</small></div>
+<select id="ordDelivery"><option value="recoger">Recoger</option><option value="domicilio">A domicilio</option></select>
+<input id="ordAddress" placeholder="Dirección (si es a domicilio)"><input id="ordPhone" placeholder="Tu teléfono / WhatsApp">
+<label><small>Receta para este pedido (si trae algo «Con receta»):</small></label><select id="ordRx"><option value="">Sin receta / no aplica</option></select>
+<button onclick="placeOrder()">Enviar pedido a la farmacia</button><div id="ordResult"></div>
+<h3>Mis pedidos</h3><div id="myOrders"></div></div></section>
+
+<section id="view-med" class="view hidden"><div class="card"><h2>📍 Médicos en todo México</h2>
+<p>Busca por <b>estado, ciudad y especialidad</b>. Te abrimos Google Maps con médicos reales de tu zona: <b>no inventamos médicos</b>. Verifica cédula y reseñas, y llama antes de ir. Urgencias: <b>911</b>.</p>
+<select id="medEstado"></select><input id="medCiudad" placeholder="Ciudad o colonia (ej. Cancún, Centro)">
+<select id="medEsp"><option value="">Todas las especialidades</option></select>
+<select id="medTipo"><option value="médico">Médico</option><option value="consultorio">Consultorio</option><option value="hospital">Hospital</option><option value="clínica">Clínica</option><option value="urgencias 24 horas">Urgencias 24 h</option><option value="dentista">Dentista</option><option value="farmacia">Farmacia</option></select>
+<div class="row"><button onclick="buscarMedicos()">Buscar en Google Maps</button></div>
+<div id="medResult"></div></div></section>
 <section class="card"><h2>📚 Guías simples</h2><div id="guides" class="grid"></div><div id="guideDetail"></div></section>
 <section class="card"><h2>🆘 Soporte</h2><p><small>Para pagos, cuenta o fallas. <b>No es para urgencias: llama al 911.</b></small></p>
 <select id="supTopic"><option value="pago">Mi pago no se activó</option><option value="cuenta">Mi cuenta</option><option value="falla">La app falla</option><option value="privacidad">Privacidad / mis datos</option><option value="otro">Otro</option></select>
@@ -70,6 +136,9 @@ nav button{background:none;color:#0b5c4c;font-size:13px;padding:6px}nav button.o
 <button data-v="spec" onclick="show('spec',this)">👩‍⚕️<br>Especialidades</button>
 <button data-v="sym" onclick="show('sym',this)">🤒<br>Síntomas</button>
 <button data-v="urg" onclick="show('urg',this)">🚑<br>Urgencias</button>
+<button data-v="citas" onclick="show('citas',this)">📅<br>Citas</button>
+<button data-v="far" onclick="show('far',this)">🏪<br>Farmacia</button>
+<button data-v="med" onclick="show('med',this)">📍<br>Médicos</button>
 <button data-v="my" onclick="show('my',this)">❤️<br>Mi salud</button>
 </nav>
 <script>
@@ -78,7 +147,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
 const $=id=>document.getElementById(id),esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function api(u,m='GET',b){const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||'Error');return d}
-function show(v,btn){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$('view-'+v).classList.remove('hidden');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));if(btn)btn.classList.add('on');if(v==='my')loadMy();scrollTo(0,0)}
+function show(v,btn){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$('view-'+v).classList.remove('hidden');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));if(btn)btn.classList.add('on');if(v==='my')loadMy();if(v==='far'){loadFarmacia();loadRx()}if(v==='citas'){loadDoctors();loadAppts();loadReminders();loadDQ()}if(v==='med')initMedicos();scrollTo(0,0)}
 async function installApp(){if(deferredInstall){deferredInstall.prompt()}else alert('En iPhone: Compartir → Agregar a pantalla de inicio. En Android: menú ⋮ → Instalar app.')}
 async function register(){try{const d=await api('/api/register','POST',{username:$('username').value,name:$('name').value,password:$('password').value,email:$('email').value,consent:$('consent').checked,adult:$('adult').checked});user=d.user;PAY=d.payment;paintUser();
 if(d.recoveryCode)$('recoveryBox').innerHTML=`<div class="card warn"><b>🔑 Tu código de recuperación:</b><div style="font-size:22px;font-weight:800">${esc(d.recoveryCode)}</div><small>${esc(d.recoveryNote)} Guárdalo ahora.</small></div>`}catch(e){alert(e.message)}}
@@ -133,6 +202,150 @@ async function saveProfile(){if(!user)return alert('Entra primero');await api('/
 async function addMed(){if(!user)return alert('Entra primero');await api('/api/my-meds','POST',{name:$('medName').value,dose:$('medDose').value,when_text:$('medWhen').value});loadMy()}
 async function delMed(id){await api('/api/my-meds/'+id,'DELETE');loadMy()}
 async function addLog(){if(!user)return alert('Entra primero');await api('/api/log','POST',{symptom:$('logSym').value,level:+$('logLevel').value||null,note:$('logNote').value});loadMy()}
+
+let CART={},RXDATA=null,FARITEMS={};
+const money=n=>'$'+Number(n).toFixed(2)+' MXN';
+async function compressPhoto(file){const img=await createImageBitmap(file);const max=1280,sc=Math.min(1,max/Math.max(img.width,img.height));
+ const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.72)}
+$('rxPhoto').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;RXDATA=await compressPhoto(f);
+ $('rxPreview').src=RXDATA;$('rxPreview').classList.remove('hidden')});
+async function uploadRx(){if(!user)return alert('Entra primero arriba');
+ if(!RXDATA)return alert('Primero elige o toma la foto de tu receta');
+ $('rxResult').innerHTML='<p>Leyendo tu receta…</p>';
+ try{const d=await api('/api/prescriptions','POST',{photo:RXDATA,manual:$('rxManual').value});
+  $('rxResult').innerHTML=`<div class="chat">${esc(d.prescription.reading)}</div><p><small>${esc(d.aviso)}</small></p>`+
+   (d.farmaciaMatches.length?'<h4>En la farmacia:</h4>'+d.farmaciaMatches.map(f=>farTile(f)).join(''):'');
+  loadRx()}catch(e){$('rxResult').innerHTML='<p>'+esc(e.message)+'</p>'}}
+async function loadRx(){if(!user)return;try{const d=await api('/api/prescriptions');
+ $('myRx').innerHTML=d.prescriptions.map(r=>`<p>📷 <b>Receta #${r.id}</b> · ${esc(r.status)} · ${new Date(r.created_at).toLocaleDateString('es-MX')}<br><small>${esc((r.reading||'').slice(0,160))}…</small> <a href="/api/prescriptions/${r.id}/photo" target="_blank">Ver foto</a> <button class="sec" onclick="delRx(${r.id})">Borrar</button></p>`).join('')||'<small>Sin recetas guardadas.</small>';
+ $('ordRx').innerHTML='<option value="">Sin receta / no aplica</option>'+d.prescriptions.map(r=>`<option value="${r.id}">Receta #${r.id} (${esc(r.status)})</option>`).join('');
+ const o=await api('/api/farmacia/orders');
+ $('myOrders').innerHTML=o.orders.map(x=>`<p>🧾 <b>${esc(x.folio)}</b> · ${money(x.total)} · ${esc(x.status)}</p>`).join('')||'<small>Sin pedidos.</small>';
+}catch(e){}}
+async function delRx(id){if(!confirm('¿Borrar esta receta y su foto?'))return;await api('/api/prescriptions/'+id,'DELETE');loadRx()}
+function farTile(f){FARITEMS[f.id]=f;return `<div class="tile"><b>${esc(f.name)}</b><span>${esc(f.presentation)} · ${esc(f.category)}</span>
+ <div><b>${money(f.price)}</b> ${f.requiresRx?'<span style="color:#c62828;font-weight:800">· Con receta</span>':'<span>· Sin receta</span>'}</div>
+ <button onclick="addCart(${f.id})">Agregar</button></div>`}
+async function loadFarmacia(){try{const q=encodeURIComponent($('farQ').value||''),cat=encodeURIComponent($('farCat').value||'');
+ const d=await api(`/api/farmacia?q=${q}&cat=${cat}`);
+ if($('farCat').options.length<2)$('farCat').innerHTML='<option value="">Todas las categorías</option>'+d.categories.map(c=>`<option>${esc(c)}</option>`).join('');
+ $('farNote').textContent=d.note+` (${d.total} productos, ${d.rx} con receta)`;
+ $('farItems').innerHTML=d.items.map(farTile).join('')||'<small>Sin resultados.</small>'}catch(e){}}
+function addCart(id){CART[id]=(CART[id]||0)+1;renderCart()}
+function renderCart(){const ids=Object.keys(CART);if(!ids.length){$('cart').innerHTML='<small>Vacío.</small>';return}
+ let total=0,rx=false;$('cart').innerHTML=ids.map(id=>{const f=FARITEMS[id];total+=f.price*CART[id];if(f.requiresRx)rx=true;
+  return `<p>${esc(f.name)} × ${CART[id]} — ${money(f.price*CART[id])} ${f.requiresRx?'<b style="color:#c62828">Con receta</b>':''}
+  <button class="sec" onclick="CART[${id}]--;if(CART[${id}]<1)delete CART[${id}];renderCart()">−</button></p>`}).join('')+
+  `<p><b>Total de referencia: ${money(total)}</b>${rx?'<br><b style="color:#c62828">Trae medicamentos con receta: elige tu receta guardada abajo. Sin verificarla no se surten.</b>':''}</p>`}
+async function placeOrder(){if(!user)return alert('Entra primero arriba');
+ const items=Object.keys(CART).map(id=>({id:+id,qty:CART[id]}));if(!items.length)return alert('Agrega productos primero');
+ try{const d=await api('/api/farmacia/order','POST',{items,delivery:$('ordDelivery').value,address:$('ordAddress').value,phone:$('ordPhone').value,prescriptionId:$('ordRx').value||null});
+  CART={};renderCart();
+  $('ordResult').innerHTML=`<div class="card warn"><p>✅ <b>Pedido ${esc(d.folio)}</b> · ${money(d.total)}</p><p>${esc(d.note)}</p>
+  ${d.clabe&&!d.needsRx?`<p>Transferencia a CLABE <b>${esc(d.clabe)}</b>${d.titular?' · '+esc(d.titular):''}, concepto <b>«farmacia»</b>.</p>`:''}
+  <a href="${d.whatsapp}" target="_blank"><button>Enviar por WhatsApp a la farmacia</button></a></div>`;loadRx();
+ }catch(e){alert(e.message)}}
+
+let DOCTORS=[];
+async function loadDoctors(){try{const u=new URLSearchParams({q:$('docQ').value,mode:$('docMode').value,sort:$('docSort').value});
+ const d=await api('/api/doctors?'+u);DOCTORS=d.doctors;
+ $('apptDoctor').innerHTML=d.doctors.map(x=>`<option value="${x.id}">${esc(x.name)} · ${esc(x.specialty)} · $${x.price||0}</option>`).join('')||'<option value="">Sin médicos verificados aún</option>';
+ $('docList').innerHTML=(d.doctors.map(x=>`<div class="card"><h3>👨‍⚕️ ${esc(x.name)} ${x.rating?`⭐ ${x.rating} (${x.reviews})`:'⭐ Sin reseñas aún'}</h3>
+ <p><b>${esc(x.specialty)}</b> · ${esc(x.city||'')}, ${esc(x.state||'')} · <b>$${x.price||0} MXN</b></p>
+ <p><small>Cédula ${esc(x.cedula||'verificada')} · ${x.experience||0} años de experiencia · ${esc(x.languages||'Español')}</small></p>
+ <p>${esc(x.bio||'')}</p><p><small>${x.modes.map(m=>m==='video'?'📹 Videoconsulta':m==='presencial'?'🏥 Presencial':'💬 Chat').join(' · ')}${x.services?' · '+esc(x.services):''}${x.insurances?' · Seguros: '+esc(x.insurances):''}</small></p>
+ <div class="row"><button onclick="pickDoctor(${x.id})">Ver horarios y agendar</button><button class="sec" onclick="favDoctor(${x.id},this)">🤍 Guardar</button><button class="sec" onclick="doctorDetail(${x.id})">Reseñas</button></div></div>`).join('')
+ ||`<p>${esc(d.note)}</p><button class="sec" onclick="show('med',document.querySelector('[data-v=med]'))">Buscar médicos en todo México</button>`);
+ if(!$('apptDate').value)$('apptDate').value=new Date(Date.now()+86400000).toISOString().slice(0,10);loadSlots();
+ if(user&&user.founder)loadFounderDocs();
+}catch(e){$('docList').innerHTML=esc(e.message)}}
+async function doctorDetail(id){const d=await api('/api/doctors/'+id);
+ $('docDetail').innerHTML=`<div class="card"><h3>⭐ Reseñas de ${esc(d.doctor.name)}</h3>`+
+ (d.reviews.map(r=>`<p>${'⭐'.repeat(r.rating)} <b>${esc(r.name||'Paciente')}</b><br>${esc(r.comment||'')}</p>`).join('')||'<p>Sin reseñas todavía.</p>')+'</div>';
+ $('docDetail').scrollIntoView()}
+function pickDoctor(id){$('apptDoctor').value=id;loadSlots();$('apptDate').scrollIntoView()}
+async function favDoctor(id,btn){try{const d=await api('/api/favorites/'+id,'POST',{});btn.textContent=d.favorite?'❤️ Guardado':'🤍 Guardar'}catch(e){alert(e.message)}}
+async function loadSlots(){const id=$('apptDoctor').value,date=$('apptDate').value;if(!id||!date)return;
+ const d=await api(`/api/doctors/${id}/slots?date=${date}`);
+ $('apptTime').innerHTML=d.slots.map(x=>`<option value="${x.time}"${x.free?'':' disabled'}>${x.time}${x.free?'':' · ocupado'}</option>`).join('')}
+async function bookAppt(){if(!user)return alert('Entra primero arriba');
+ try{const d=await api('/api/appointments','POST',{doctorId:+$('apptDoctor').value,mode:$('apptMode').value,date:$('apptDate').value,time:$('apptTime').value,reason:$('apptReason').value});
+ $('apptResult').innerHTML=`<div class="card warn"><p>✅ <b>Cita ${esc(d.appointment.folio)}</b> con ${esc(d.doctor)}</p><p>${esc(d.note)}</p></div>`;
+ loadAppts();loadReminders();loadSlots()}catch(e){alert(e.message)}}
+async function loadAppts(){if(!user)return;try{const d=await api('/api/appointments');
+ $('myAppts').innerHTML=d.appointments.map(a=>`<div class="card"><p>📅 <b>${esc(a.doctor_name)}</b> · ${esc(a.specialty)}<br>${a.date} ${a.time} · ${a.mode==='video'?'📹 Videoconsulta':a.mode==='presencial'?'🏥 Presencial':'💬 Chat'} · <b>${esc(a.status)}</b><br><small>Folio ${esc(a.folio)}${a.reason?' · '+esc(a.reason):''}</small></p>
+ ${a.videoLink?`<a href="${a.videoLink}" target="_blank"><button>📹 Entrar a mi videoconsulta</button></a>`:''}
+ <div class="row"><button class="sec" onclick="apptMessages(${a.id})">💬 Mensajes</button>
+ <button class="sec" onclick="icsAppt('${a.date}','${a.time}','${esc(a.doctor_name)}')">📆 Guardar en calendario</button>
+ ${['pendiente','confirmada'].includes(a.status)?`<button class="sec" onclick="reschedAppt(${a.id})">Reagendar</button><button class="red" onclick="cancelAppt(${a.id})">Cancelar</button>`:''}</div>
+ ${a.status==='completada'?`<div class="row"><select id="rev${a.id}"><option value="5">⭐⭐⭐⭐⭐</option><option value="4">⭐⭐⭐⭐</option><option value="3">⭐⭐⭐</option><option value="2">⭐⭐</option><option value="1">⭐</option></select>
+ <input id="revc${a.id}" placeholder="¿Cómo te fue?"></div><button class="sec" onclick="reviewAppt(${a.id})">Enviar reseña</button>`:''}
+ ${user.founder?`<div class="row"><button class="sec" onclick="decideAppt(${a.id},'confirmada')">Confirmar</button><button class="sec" onclick="decideAppt(${a.id},'completada')">Completada</button><button class="sec" onclick="issueRx(${a.id})">📄 Emitir receta</button></div>`:''}
+ </div>`).join('')||'<small>Sin citas todavía.</small>';
+ const e=await api('/api/my-prescriptions-digital');
+ $('myERx').innerHTML=e.prescriptions.map(x=>`<div class="card"><p>📄 <b>${esc(x.doctor_name)}</b> · Cédula ${esc(x.cedula||'')}<br>${esc(x.body)}</p>
+ <button class="sec" onclick="downloadRx('${esc(x.body).replace(/'/g,'')}')">⬇️ Descargar receta</button></div>`).join('')||'<small>Sin recetas digitales.</small>';
+}catch(e){$('myAppts').innerHTML=esc(e.message)}}
+async function cancelAppt(id){if(!confirm('¿Cancelar esta cita?'))return;await api('/api/appointments/'+id,'DELETE');loadAppts()}
+async function reschedAppt(id){const date=prompt('Nueva fecha AAAA-MM-DD',new Date(Date.now()+86400000).toISOString().slice(0,10));if(!date)return;
+ const time=prompt('Nueva hora (09:00,10:00,11:00,12:00,13:00,16:00,17:00,18:00,19:00)','10:00');if(!time)return;
+ try{await api('/api/appointments/'+id,'PUT',{date,time});loadAppts()}catch(e){alert(e.message)}}
+async function decideAppt(id,status){await api('/api/founder/appointments/decide','POST',{appointmentId:id,status});loadAppts()}
+async function reviewAppt(id){try{await api('/api/reviews','POST',{appointmentId:id,rating:+$('rev'+id).value,comment:$('revc'+id).value});
+ alert('¡Gracias por tu reseña! ⭐');loadDoctors()}catch(e){alert(e.message)}}
+async function issueRx(id){const body=prompt('Escribe la receta (medicamento, dosis, indicación)');if(!body)return;
+ try{await api(`/api/appointments/${id}/prescription`,'POST',{body});alert('Receta digital emitida 📄');loadAppts()}catch(e){alert(e.message)}}
+function downloadRx(text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download='receta-doctor-claro.txt';a.click()}
+function icsAppt(date,time,doctor){const dt=date.replace(/-/g,'')+'T'+time.replace(':','')+'00';
+ const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nDTSTART:${dt}\r\nSUMMARY:Cita Doctor Claro con ${doctor}\r\nEND:VEVENT\r\nEND:VCALENDAR`;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='cita-doctor-claro.ics';a.click()}
+async function apptMessages(id){const d=await api(`/api/appointments/${id}/messages`);
+ $('apptChat').innerHTML=`<div class="card"><h3>💬 Mensajes de tu cita</h3>`+
+ d.messages.map(m=>`<p><b>${esc(m.name||'')}</b>: ${esc(m.body)}</p>`).join('')+
+ `<input id="msg${id}" placeholder="Escribe un mensaje"><button onclick="sendApptMsg(${id})">Enviar</button></div>`;$('apptChat').scrollIntoView()}
+async function sendApptMsg(id){await api(`/api/appointments/${id}/messages`,'POST',{body:$('msg'+id).value});apptMessages(id)}
+async function askDoctorQ(){if(!user)return alert('Entra primero arriba');
+ try{const d=await api('/api/doctor-questions','POST',{specialty:$('dqSpec').value,question:$('dqText').value});alert(d.note);loadDQ()}catch(e){alert(e.message)}}
+async function loadDQ(){if(!user)return;try{const d=await api('/api/doctor-questions');
+ $('myDQ').innerHTML=d.questions.map(x=>`<div class="card"><p>❓ <b>${esc(x.specialty||'')}</b> · ${esc(x.status)}<br>${esc(x.question)}</p>
+ ${x.answer?`<p>👨‍⚕️ ${esc(x.answer)}</p>`:''}
+ ${user.founder&&!x.answer?`<button class="sec" onclick="answerDQ(${x.id})">Responder como médico</button>`:''}</div>`).join('')}catch(e){}}
+async function answerDQ(id){const answer=prompt('Respuesta del médico, simple y clara');if(!answer)return;
+ await api('/api/founder/doctor-questions/answer','POST',{questionId:id,answer});loadDQ()}
+async function loadReminders(){if(!user)return;try{const d=await api('/api/reminders');
+ $('myRems').innerHTML=d.reminders.map(r=>`<p>${r.done?'✅':'⏰'} <b>${esc(r.title)}</b> · ${esc(String(r.when_at).replace('T',' '))}${r.repeat_text?' · '+esc(r.repeat_text):''}
+ <button class="sec" onclick="doneRem(${r.id},${!r.done})">${r.done?'Reactivar':'Hecho'}</button>
+ <button class="sec" onclick="delRem(${r.id})">Borrar</button></p>`).join('')||'<small>Sin recordatorios.</small>';
+ checkReminders(d.reminders)}catch(e){}}
+async function addReminder(){if(!user)return alert('Entra primero arriba');
+ try{await api('/api/reminders','POST',{title:$('remTitle').value,kind:$('remKind').value,when_at:$('remWhen').value,repeat:$('remRepeat').value});loadReminders()}catch(e){alert(e.message)}}
+async function doneRem(id,done){await api('/api/reminders/'+id,'PUT',{done});loadReminders()}
+async function delRem(id){await api('/api/reminders/'+id,'DELETE');loadReminders()}
+function enableNotifs(){if(!('Notification' in window))return alert('Tu teléfono no permite avisos aquí. Los recordatorios quedan en la app.');
+ Notification.requestPermission().then(p=>alert(p==='granted'?'Avisos activados 🔔':'Sin permiso de avisos. Quedan en la app.'))}
+function checkReminders(rems){if(!('Notification' in window)||Notification.permission!=='granted')return;
+ const now=Date.now();for(const r of rems){if(r.done)continue;const t=new Date(r.when_at).getTime();
+  if(t&&t-now<3600000&&t-now>-3600000)new Notification('Doctor Claro ⏰',{body:r.title+' · '+String(r.when_at).replace('T',' ')})}}
+async function createDoctorProfile(){if(!user)return alert('Entra primero arriba');
+ try{const d=await api('/api/doctors','POST',{name:$('dpName').value,specialty:$('dpSpec').value,cedula:$('dpCedula').value,price:+$('dpPrice').value,
+ city:$('dpCity').value,state:$('dpState').value,services:$('dpServices').value,experience:+$('dpExp').value,bio:$('dpBio').value,
+ modes:'video,presencial,chat',verified:!!user.founder});
+ $('dpResult').innerHTML=`<p>✅ ${esc(d.note)}</p>`;loadDoctors()}catch(e){alert(e.message)}}
+async function loadFounderDocs(){try{const d=await api('/api/founder/doctors');
+ $('founderDocs').innerHTML='<h3>👑 Perfiles (fundador)</h3>'+d.doctors.map(x=>`<p><b>${esc(x.name)}</b> · ${esc(x.specialty)} · ${x.verified?'verificado':'sin verificar'} · ${x.active?'visible':'oculto'}
+ <button class="sec" onclick="decideDoc(${x.id},'verify')">Verificar</button>
+ <button class="sec" onclick="decideDoc(${x.id},'${x.active?'hide':'show'}')">${x.active?'Ocultar':'Mostrar'}</button></p>`).join('')}catch(e){}}
+async function decideDoc(id,action){await api('/api/founder/doctors/decide','POST',{doctorId:id,action});loadDoctors()}
+
+let MEDINIT=false;
+async function initMedicos(){if(MEDINIT)return;MEDINIT=true;const d=await api('/api/medicos');
+ $('medEstado').innerHTML='<option value="">Todo México</option>'+d.estados.map(e=>`<option${e==='Quintana Roo'?' selected':''}>${esc(e)}</option>`).join('');
+ $('medEsp').innerHTML='<option value="">Todas las especialidades</option>'+d.especialidades.map(e=>`<option>${esc(e)}</option>`).join('')}
+async function buscarMedicos(){const u=new URLSearchParams({estado:$('medEstado').value,ciudad:$('medCiudad').value,especialidad:$('medEsp').value,tipo:$('medTipo').value});
+ const d=await api('/api/medicos?'+u);
+ $('medResult').innerHTML=`<p><small>${esc(d.nota)}</small></p>`+d.enlaces.map(l=>`<p><a href="${l.maps}" target="_blank"><button class="sec" style="width:100%;text-align:left">📍 ${esc(l.label)}</button></a></p>`).join('')}
+
 (async()=>{DATA=await api('/api/content');$('specialty').innerHTML='<option value="">Que elija solo la especialidad</option>'+DATA.specialties.map(s=>`<option value="${s.id}">${s.icon} ${esc(s.name)}</option>`).join('');
 $('redflags').innerHTML=DATA.redFlags.map(r=>`<li>${esc(r)}</li>`).join('');renderSpecs();renderSym();renderGuides();
 try{const d=await api('/api/me');user=d.user;PAY=d.payment;paintUser()}catch(e){try{PAY=(await api('/api/payment')).payment}catch(_){}}})();

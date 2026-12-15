@@ -42,3 +42,7 @@ services:
         sync: false
       - key: ALERT_FROM_EMAIL
         sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
