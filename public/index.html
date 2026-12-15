@@ -64,9 +64,9 @@ nav button{background:none;color:#0b5c4c;font-size:11px;padding:6px 2px}nav butt
 <small>Tu sesión se queda guardada en este teléfono, no se cierra cada vez. Contraseña mínimo 8 letras.</small></div>
 <button id="install" class="sec" onclick="installApp()">📲 Descargar la app</button></section>
 
-<section id="pay" class="card hidden"><h2>💳 Tu acceso a Doctor Claro</h2>
-<p>🎁 Al registrarte tienes <b>1 día gratis de acceso libre</b>. Después: <b>$27 por semana</b>, <b>$60 cada 15 días</b> o <b>$100 al mes</b>. Sin pago al vencer, se cancela solo; al pagar se reactiva solo.</p>
-<div id="payInfo"></div><div id="payResult"></div></section>
+<section id="pay" class="card"><h2>💳 Formas de pago</h2>
+<p>🎁 Al registrarte tienes <b>1 día gratis de acceso libre</b>. Después elige: <b>transferencia SPEI a CLABE</b> o <b>tarjeta</b>, aquí mismo. Sin pago al vencer, se cancela solo; al pagar se reactiva solo.</p>
+<div id="payInfo"><p>Cargando formas de pago…</p></div><div id="payResult"></div></section>
 
 <section id="view-spec" class="view hidden"><div class="card"><h2>👩‍⚕️ Todas las especialidades</h2><input id="searchSpec" placeholder="Buscar: corazón, niños, piel, embarazo…" oninput="renderSpecs()"><div id="specs" class="grid"></div></div>
 <div id="specDetail" class="card hidden"></div></section>
@@ -187,7 +187,7 @@ function menuGo(v){toggleMenu(false);document.querySelectorAll('#drawer [data-v]
 if(v==='install')return installApp();
 if(v==='guides'||v==='support'){$((v==='guides'?'guides':'support')+'Card').classList.remove('hidden');return $((v==='guides'?'guides':'support')+'Card').scrollIntoView({behavior:'smooth'})}
 if(v==='auth')return $('auth').scrollIntoView({behavior:'smooth'});
-if(v==='pay')return ($('pay').classList.contains('hidden')?$('auth'):$('pay')).scrollIntoView({behavior:'smooth'});
+if(v==='pay'){renderPay();return $('pay').scrollIntoView({behavior:'smooth'})}
 if(v==='sym-meds'){show('sym',document.querySelector('nav [data-v=sym]'));document.querySelectorAll('#drawer [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));return $('medsCard').scrollIntoView({behavior:'smooth'})}
 if(v==='far-rx'){show('far',document.querySelector('nav [data-v=far]'));document.querySelectorAll('#drawer [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));return $('rxCard').scrollIntoView({behavior:'smooth'})}
 show(v,document.querySelector(`nav [data-v="${v}"]`))}
@@ -211,16 +211,18 @@ async function login(){try{const d=await api('/api/login','POST',{username:$('us
 function paintUser(){if(user){$('guidesCard').classList.remove('hidden');$('supportCard').classList.remove('hidden');const until=user.memberUntil?new Date(user.memberUntil).toLocaleDateString('es-MX'):'';
 $('who').innerHTML=`<b>Hola, ${esc(user.name||user.username)}</b> ${user.founder?'👑 Fundador — acceso total gratis de por vida':user.trial?`🎁 1 día gratis: acceso libre hasta el ${until}. Después $27/semana, $60/15 días o $100/mes`:user.active?`✅ Acceso activo hasta el ${until}`:'⏳ Sin acceso activo'} <button class="sec" onclick="logout()">Salir</button>`;
 $('authForm').classList.add('hidden');renderPay()}}
-function renderPay(){const show=user&&!user.active;$('pay').classList.toggle('hidden',!show);if(!show||!PAY)return;
-$('payInfo').innerHTML=PAY.plans.map(pl=>`<div class="card" style="margin:8px 0"><h3>${pl.label} — $${pl.price} MXN</h3>
-${PAY.clabe?`<p>Transferencia a esta CLABE, monto exacto <b>$${pl.price}</b>, concepto <b>«${PAY.concepto}»</b>:</p>
+function renderPay(){$('pay').classList.remove('hidden');if(!PAY){$('payInfo').innerHTML='<p>Cargando formas de pago…</p>';return}
+const aviso=user?.founder?'<p><b>👑 Fundador: acceso total gratis de por vida; no necesitas pagar.</b></p>':!user?'<p><b>Regístrate o entra para pagar y que tu acceso se active solo.</b> Las formas de pago ya están visibles aquí.</p>':user.active?'<p>✅ Tu acceso está activo. Puedes pagar otro plan y se suma a tu tiempo.</p>':'';
+$('payInfo').innerHTML=aviso+PAY.plans.map(pl=>`<div class="card" style="margin:8px 0"><h3>${pl.label} — $${pl.price} MXN</h3>
+${PAY.clabe?`<p><b>🏦 Transferencia SPEI</b> a esta CLABE, monto exacto <b>$${pl.price}</b>, concepto <b>«${PAY.concepto}»</b>:</p>
 <div style="font-size:24px;font-weight:800;letter-spacing:1px;word-break:break-all">${esc(PAY.clabe)}</div>
 ${PAY.titular?`<small>Titular: ${esc(PAY.titular)}</small>`:''}
 <div class="row"><button class="sec" onclick="navigator.clipboard.writeText('${PAY.clabe}');this.textContent='¡CLABE copiada!'">Copiar CLABE</button>
-<button onclick="checkout('${pl.id}','spei')">Ya transferí $${pl.price}</button></div>`:'<p>Transferencia aún no configurada.</p>'}
+<button class="sec" onclick="navigator.clipboard.writeText('${PAY.concepto}');this.textContent='¡Concepto copiado!'">Copiar concepto</button>
+<button onclick="checkout('${pl.id}','spei')">Ya transferí $${pl.price}</button></div>`:'<p>🏦 Transferencia SPEI aún no configurada.</p>'}
 <div class="row" style="margin-top:8px"><button onclick="checkout('${pl.id}','stripe')">💳 Pagar con tarjeta $${pl.cardPrice}</button></div>
 <small>Tarjeta $${pl.cardPrice} con comisión incluida. Tu acceso y tu código aparecen aquí mismo al detectarse el pago.</small></div>`).join('')}
-async function checkout(plan,method){try{const d=await api('/api/checkout','POST',{plan,method,email:$('email').value||user.email||''});
+async function checkout(plan,method){if(!user){alert('Regístrate o entra primero para pagar y activar tu acceso.');return $('auth').scrollIntoView({behavior:'smooth'})}if(user.founder)return alert('Fundador: tu acceso es gratis de por vida.');try{const d=await api('/api/checkout','POST',{plan,method,email:$('email').value||user.email||''});
 $('payResult').innerHTML=`<p><b>${esc(d.note)}</b></p><p>Tu código: <b style="font-size:20px">${esc(d.code)}</b></p><p id="payWait">Esperando tu pago… se activa solo.</p>`;
 if(d.stripeLink)open(d.stripeLink,'_blank');
 clearInterval(payTimer);payTimer=setInterval(async()=>{try{const st=await api('/api/payments/'+d.folio+'/status?sweep=1');
@@ -441,5 +443,5 @@ async function buscarMedicos(){const u=new URLSearchParams({estado:$('medEstado'
 
 (async()=>{DATA=await api('/api/content');$('specialty').innerHTML='<option value="">Que elija solo la especialidad</option>'+DATA.specialties.map(s=>`<option value="${s.id}">${s.icon} ${esc(s.name)}</option>`).join('');
 $('redflags').innerHTML=DATA.redFlags.map(r=>`<li>${esc(r)}</li>`).join('');renderSpecs();renderSym();renderGuides();
-try{const d=await api('/api/me');user=d.user;PAY=d.payment;paintUser()}catch(e){try{PAY=(await api('/api/payment')).payment}catch(_){}}})();
+try{const d=await api('/api/me');user=d.user;PAY=d.payment;paintUser()}catch(e){try{PAY=(await api('/api/payment')).payment}catch(_){}renderPay()}})();
 </script></body></html>
