@@ -19,14 +19,14 @@ await req('/api/profile','POST',{age:'33',allergies:'ninguna',conditions:'',note
 let cookie2='';
 async function req2(u,m='GET',b){const r=await fetch(base+u,{method:m,headers:{'Content-Type':'application/json',cookie:cookie2},body:b?JSON.stringify(b):undefined});const sc=r.headers.get('set-cookie');if(sc)cookie2=sc.split(';')[0];return{r,d:await r.json().catch(()=>({}))}}
 ({d}=await req2('/api/register','POST',{username:'paciente1',name:'Paciente',password:'12345678',email:'paciente1@example.com',consent:true,adult:true}));
-t('paciente sin acceso',d.user?.active===false);t('planes 27, 60 y 100',d.payment.plans.some(p=>p.price===27&&p.days===7)&&d.payment.plans.some(p=>p.price===60&&p.days===15)&&d.payment.plans.some(p=>p.price===100&&p.days===30&&p.cardPrice===108));
-let rr=await req2('/api/ask','POST',{text:'Tengo tos'});t('ask bloqueado 402',rr.r.status===402);
+t('paciente 2 dias gratis activo',d.user?.active===true&&d.user?.trial===true&&d.trialDays===2);t('trial vence en ~2 dias',Math.abs(new Date(d.user.trialUntil)-Date.now()-2*86400000)<120000);t('trial note precios',/2 días gratis/.test(d.trialNote)&&/\$27/.test(d.trialNote));const trialUntil=d.user.trialUntil;t('planes 27, 60 y 100',d.payment.plans.some(p=>p.price===27&&p.days===7)&&d.payment.plans.some(p=>p.price===60&&p.days===15)&&d.payment.plans.some(p=>p.price===100&&p.days===30&&p.cardPrice===108));
+let rr=await req2('/api/ask','POST',{text:'Tengo tos'});t('ask gratis en prueba 200',rr.r.status===200);
 rr=await req2('/api/ask','POST',{text:'Tengo dolor de pecho y me falta el aire'});t('urgencia 911 aun sin pago',rr.r.status===200&&rr.d.danger);
 ({d}=await req2('/api/checkout','POST',{plan:'semana',method:'spei'}));t('checkout semana 27 concepto doctor',d.amount===27&&d.concepto==='doctor'&&!!d.code);
 const folioSemana=d.folio;
 ({d}=await req('/api/founder/payments'));const paySemana=d.payments.find(p=>p.folio===folioSemana);t('fundador ve pago',!!paySemana);
 await req('/api/founder/decide-payment','POST',{paymentId:paySemana.id,approve:true});
-({d}=await req2('/api/payments/'+folioSemana+'/status'));t('semana activa al pagar',d.status==='confirmed'&&d.user.active===true);
+({d}=await req2('/api/payments/'+folioSemana+'/status'));t('semana activa al pagar',d.status==='confirmed'&&d.user.active===true);t('pago en prueba suma tras trial',new Date(d.user.memberUntil)-new Date(trialUntil)>=6.9*86400000);t('ya no es trial tras pagar',d.user.trial===false);
 rr=await req2('/api/ask','POST',{text:'Tengo tos'});t('ask activo tras pago',rr.r.status===200);
 ({d}=await req2('/api/checkout','POST',{plan:'quincena',method:'spei'}));t('checkout quincena 60',d.amount===60&&d.days===15);
 ({d}=await req2('/api/checkout','POST',{plan:'mes',method:'spei'}));t('checkout mes 100 concepto doctor',d.amount===100&&d.days===30&&d.concepto==='doctor');
@@ -65,6 +65,6 @@ await req('/api/founder/appointments/decide','POST',{appointmentId:apptId,status
 const qid=d.question.id;await req('/api/founder/doctor-questions/answer','POST',{questionId:qid,answer:'Respuesta simple del medico.'});
 ({d}=await req2('/api/doctor-questions'));t('respuesta medico',d.questions[0].status==='respondida');
 const homeHtml=await (await fetch(base+'/')).text();t('sin gps en pantalla',!homeHtml.includes('geolocation')&&!homeHtml.includes('Cerca de mí'));
-t('pestana citas',homeHtml.includes('view-citas'));
+t('pestana citas',homeHtml.includes('view-citas'));t('2 dias gratis en pantalla',homeHtml.includes('2 días gratis de acceso libre'));
 
 console.log(`\n${ok} ok, ${fail} fail`);process.exit(fail?1:0);
