@@ -2,13 +2,11 @@
 <title>Doctor Claro — Médico Virtual</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Doctor Claro"><meta name="theme-color" content="#0096a8"><meta name="description" content="Doctor Claro: orientación de salud explicada simple. No diagnostica ni sustituye a un médico real. Urgencias 911.">
 <style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#e8f6f3;color:#12332b;padding-top:env(safe-area-inset-top)}
 header{background:#0e7c66;color:#fff;padding:18px 16px;position:sticky;top:0;z-index:5}h1{margin:0;font-size:26px}.sub{opacity:.92}
-main{max-width:900px;margin:auto;padding:14px 14px 90px}.card{background:#fff;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #0001}
+main{max-width:900px;margin:auto;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}.card{background:#fff;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #0001}
 button{background:#0e7c66;color:#fff;border:0;border-radius:12px;padding:12px 16px;font-size:16px;cursor:pointer}button.sec{background:#e3f2ee;color:#0b5c4c}button.red{background:#c62828}
 input,textarea,select{width:100%;padding:12px;border:1px solid #bcd8d1;border-radius:12px;font-size:16px;margin:6px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tile{background:#f2faf7;border:1px solid #d5ebe4;border-radius:16px;padding:14px;cursor:pointer;text-align:left;color:#12332b}
 .tile b{display:block;margin:6px 0}.tile span{font-size:13px;color:#456}.icon{font-size:30px}
-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #d5ebe4;display:flex;justify-content:space-around;padding:8px env(safe-area-inset-bottom);z-index:5}
-nav button{background:none;color:#0b5c4c;font-size:11px;padding:6px 2px}nav button.on{font-weight:800;text-decoration:underline}
 .warn{background:#fff3cd;border:1px solid #f0d48a}.danger{background:#fdecea;border:1px solid #f3b3ae}.chat{white-space:pre-wrap;line-height:1.55;background:#f2faf7;border-radius:14px;padding:14px}
 .hidden{display:none}.chip{background:#e3f2ee;color:#0b5c4c;border-radius:999px;padding:8px 12px;font-size:14px;margin:3px}.chip.on{background:#0e7c66;color:#fff;font-weight:700}.selSym{background:#e3f2ee;border-radius:12px;padding:10px;margin:8px 0}.sem{border-radius:14px;padding:12px;font-weight:700;margin:10px 0}.sem.rojo{background:#fdecea;color:#8b1a1a}.sem.amarillo{background:#fff3cd;color:#6b5200}.sem.verde{background:#e6f4ea;color:#14532d}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}small{color:#567}
 .burger{margin-left:auto;background:#fff;color:#0b5c4c;font-size:26px;line-height:1;padding:12px 16px;border-radius:14px;box-shadow:0 2px 8px #0003}
@@ -165,16 +163,6 @@ nav button{background:none;color:#0b5c4c;font-size:11px;padding:6px 2px}nav butt
 <button onclick="support()">Enviar a soporte</button><div id="supResult"></div>
 <p><small><a href="/privacidad">Aviso de privacidad</a> · <a href="/terminos">Términos</a> · <a href="/consentimiento">Consentimiento</a> · Doctor Claro orienta y explica; no diagnostica ni sustituye a un médico real.</small></p></section>
 </main>
-<nav>
-<button data-v="doctor" class="on" onclick="show('doctor',this)">🩺<br>Médico</button>
-<button data-v="spec" onclick="show('spec',this)">👩‍⚕️<br>Especialidades</button>
-<button data-v="sym" onclick="show('sym',this)">🤒<br>Síntomas</button>
-<button data-v="urg" onclick="show('urg',this)">🚑<br>Urgencias</button>
-<button data-v="citas" onclick="show('citas',this)">📅<br>Citas</button>
-<button data-v="far" onclick="show('far',this)">🏪<br>Farmacia</button>
-<button data-v="med" onclick="show('med',this)">📍<br>Médicos</button>
-<button data-v="my" onclick="show('my',this)">❤️<br>Mi salud</button>
-</nav>
 <script>
 let DATA={specialties:[],symptoms:[],meds:[],redFlags:[],guides:[]},lastAnswer='',deferredInstall=null,user=null,PAY=null,payTimer=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
@@ -188,10 +176,10 @@ if(v==='install')return installApp();
 if(v==='guides'||v==='support'){$((v==='guides'?'guides':'support')+'Card').classList.remove('hidden');return $((v==='guides'?'guides':'support')+'Card').scrollIntoView({behavior:'smooth'})}
 if(v==='auth')return $('auth').scrollIntoView({behavior:'smooth'});
 if(v==='pay'){renderPay();return $('pay').scrollIntoView({behavior:'smooth'})}
-if(v==='sym-meds'){show('sym',document.querySelector('nav [data-v=sym]'));document.querySelectorAll('#drawer [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));return $('medsCard').scrollIntoView({behavior:'smooth'})}
-if(v==='far-rx'){show('far',document.querySelector('nav [data-v=far]'));document.querySelectorAll('#drawer [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));return $('rxCard').scrollIntoView({behavior:'smooth'})}
-show(v,document.querySelector(`nav [data-v="${v}"]`))}
-function show(v,btn){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$('view-'+v).classList.remove('hidden');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));if(btn)btn.classList.add('on');document.querySelectorAll('#drawer [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));if(v==='my')loadMy();if(v==='far'){loadFarmacia();loadRx()}if(v==='citas'){loadDoctors();loadAppts();loadReminders();loadDQ()}if(v==='med')initMedicos();scrollTo(0,0)}
+if(v==='sym-meds'){show('sym');document.querySelectorAll('#drawer [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));return $('medsCard').scrollIntoView({behavior:'smooth'})}
+if(v==='far-rx'){show('far');document.querySelectorAll('#drawer [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));return $('rxCard').scrollIntoView({behavior:'smooth'})}
+show(v)}
+function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$('view-'+v).classList.remove('hidden');document.querySelectorAll('#drawer [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===v));if(v==='my')loadMy();if(v==='far'){loadFarmacia();loadRx()}if(v==='citas'){loadDoctors();loadAppts();loadReminders();loadDQ()}if(v==='med')initMedicos();scrollTo(0,0)}
 async function installApp(){if(deferredInstall){deferredInstall.prompt()}else alert('En iPhone: Compartir → Agregar a pantalla de inicio. En Android: menú ⋮ → Instalar app.')}
 async function register(){try{const d=await api('/api/register','POST',{username:$('username').value,name:$('name').value,password:$('password').value,email:$('email').value,consent:$('consent').checked,adult:$('adult').checked});user=d.user;PAY=d.payment;paintUser();
 if(d.trialNote)$('recoveryBox').innerHTML=`<div class="card"><b>${esc(d.trialNote)}</b></div>`;
@@ -283,7 +271,7 @@ r.onend=()=>{recog=null;$('micBtn').textContent='🎤 Dictar por voz'};try{r.sta
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=pickVoice;
 function renderSpecs(){const q=($('searchSpec').value||'').toLowerCase();$('specs').innerHTML=DATA.specialties.filter(s=>(s.name+' '+s.desc+' '+s.keys).toLowerCase().includes(q)).map(s=>`<button class="tile" onclick="specDetail('${s.id}')"><span class="icon">${s.icon}</span><b>${esc(s.name)}</b><span>${esc(s.desc)}</span></button>`).join('')}
 function specDetail(id){const s=DATA.specialties.find(x=>x.id===id);$('specDetail').classList.remove('hidden');$('specDetail').innerHTML=`<h2>${s.icon} ${esc(s.name)}</h2><p>${esc(s.atiende)}</p><p><b>🚑 Urgencias:</b> ${esc(s.urgencias)}</p><p><b>🎒 Qué llevar:</b> ${esc(s.llevar)}</p><button onclick="useSpec('${s.id}')">Preguntar a este asistente</button>`;$('specDetail').scrollIntoView()}
-function useSpec(id){$('specialty').value=id;show('doctor',document.querySelector('[data-v=doctor]'));$('question').focus()}
+function useSpec(id){$('specialty').value=id;show('doctor');$('question').focus()}
 function renderSym(){const q=($('searchSym')?.value||'').toLowerCase();$('symptoms').innerHTML=DATA.symptoms.filter(s=>(s.name+' '+s.keys).toLowerCase().includes(q)).map(s=>`<button class="tile" onclick="symDetail('${s.id}')"><span class="icon">${s.icon}</span><b>${esc(s.name)}</b></button>`).join('');
 $('meds').innerHTML=DATA.meds.filter(m=>(m.name+' '+m.keys).toLowerCase().includes(q)).map(m=>`<button class="tile" onclick="medDetail('${m.id}')"><span class="icon">${m.icon}</span><b>${esc(m.name)}</b><span>${esc(m.para)}</span></button>`).join('')}
 function symDetail(id){const s=DATA.symptoms.find(x=>x.id===id);$('symDetail').classList.remove('hidden');$('symDetail').innerHTML=`<h2>${s.icon} ${esc(s.name)}</h2><p>${esc(s.simple)}</p><p><b>En casa:</b> ${esc(s.casa)}</p><p><b>Evita:</b> ${esc(s.no)}</p><p><b>🚑 Urgencias:</b> ${esc(s.urg)}</p><button onclick="useSpec('${s.spec}')">Preguntar al especialista</button>`;$('symDetail').scrollIntoView()}
@@ -351,7 +339,7 @@ async function loadDoctors(){try{const u=new URLSearchParams({q:$('docQ').value,
  <p><small>Cédula ${esc(x.cedula||'verificada')} · ${x.experience||0} años de experiencia · ${esc(x.languages||'Español')}</small></p>
  <p>${esc(x.bio||'')}</p><p><small>${x.modes.map(m=>m==='video'?'📹 Videoconsulta':m==='presencial'?'🏥 Presencial':'💬 Chat').join(' · ')}${x.services?' · '+esc(x.services):''}${x.insurances?' · Seguros: '+esc(x.insurances):''}</small></p>
  <div class="row"><button onclick="pickDoctor(${x.id})">Ver horarios y agendar</button><button class="sec" onclick="favDoctor(${x.id},this)">🤍 Guardar</button><button class="sec" onclick="doctorDetail(${x.id})">Reseñas</button></div></div>`).join('')
- ||`<p>${esc(d.note)}</p><button class="sec" onclick="show('med',document.querySelector('[data-v=med]'))">Buscar médicos en todo México</button>`);
+ ||`<p>${esc(d.note)}</p><button class="sec" onclick="show('med')">Buscar médicos en todo México</button>`);
  if(!$('apptDate').value)$('apptDate').value=new Date(Date.now()+86400000).toISOString().slice(0,10);loadSlots();
  if(user&&user.founder)loadFounderDocs();
 }catch(e){$('docList').innerHTML=esc(e.message)}}
