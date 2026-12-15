@@ -14,19 +14,19 @@ nav button{background:none;color:#0b5c4c;font-size:11px;padding:6px 2px}nav butt
 <header style="display:flex;gap:14px;align-items:center"><img src="/icon-192.png" alt="Logo Doctor Claro" width="64" height="64" style="border-radius:16px;box-shadow:0 4px 14px #0004"><div><h1>Doctor Claro</h1><div class="sub">Médico virtual con explicaciones claras y simples</div></div></header>
 <main>
 <section class="card warn"><b>⚠️ Importante:</b> Esto orienta y explica simple. <b>No es un diagnóstico y no sustituye a un médico real.</b> Si es urgencia, llama al <b>911</b>.</section>
-<section id="auth" class="card"><h2>Entrar</h2><p>🎁 <b>2 días gratis de acceso libre al registrarte</b>, sin tarjeta. Después: <b>$27 por semana</b>, <b>$60 cada 15 días</b> o <b>$100 al mes</b> · Fundador gratis de por vida</p><div id="who"></div>
+<section id="auth" class="card"><h2>Entrar</h2><p>🎁 <b>1 día gratis de acceso libre al registrarte</b>, sin tarjeta. Después: <b>$27 por semana</b>, <b>$60 cada 15 días</b> o <b>$100 al mes</b> · Fundador gratis de por vida</p><div id="who"></div>
 <div id="authForm"><input id="username" placeholder="Usuario (ej. salvador)" autocomplete="username"><input id="name" placeholder="Tu nombre">
 <input id="password" type="password" placeholder="Contraseña" autocomplete="current-password"><input id="email" type="email" placeholder="Correo (para activar tu pago)" autocomplete="email">
 <label style="display:block;margin:8px 0"><input type="checkbox" id="consent" style="width:auto"> Acepto el <a href="/privacidad" target="_blank">aviso de privacidad</a>, los <a href="/terminos" target="_blank">términos</a> y el <a href="/consentimiento" target="_blank">consentimiento</a> para guardar mis datos de salud.</label>
 <label style="display:block;margin:8px 0"><input type="checkbox" id="adult" style="width:auto"> Soy mayor de 18 años, o estoy con mi madre, padre o tutor.</label>
-<div class="row"><button onclick="login()">Ya tengo usuario</button><button class="sec" onclick="register()">Registrarme: 2 días gratis</button></div>
+<div class="row"><button onclick="login()">Ya tengo usuario</button><button class="sec" onclick="register()">Registrarme: 1 día gratis</button></div>
 <button class="sec" onclick="forgot()">Olvidé mi contraseña</button>
 <div id="recoveryBox"></div>
 <small>Tu sesión se queda guardada en este teléfono, no se cierra cada vez. Contraseña mínimo 8 letras.</small></div>
 <button id="install" class="sec" onclick="installApp()">📲 Descargar la app</button></section>
 
 <section id="pay" class="card hidden"><h2>💳 Tu acceso a Doctor Claro</h2>
-<p>🎁 Al registrarte tienes <b>2 días gratis de acceso libre</b>. Después: <b>$27 por semana</b>, <b>$60 cada 15 días</b> o <b>$100 al mes</b>. Sin pago al vencer, se cancela solo; al pagar se reactiva solo.</p>
+<p>🎁 Al registrarte tienes <b>1 día gratis de acceso libre</b>. Después: <b>$27 por semana</b>, <b>$60 cada 15 días</b> o <b>$100 al mes</b>. Sin pago al vencer, se cancela solo; al pagar se reactiva solo.</p>
 <div id="payInfo"></div><div id="payResult"></div></section>
 <section id="view-doctor" class="view"><div class="card"><h2>💬 Pregunta al médico virtual</h2>
 <select id="specialty"><option value="">Que elija solo la especialidad</option></select>
@@ -165,7 +165,7 @@ function renderGuides(){$('guides').innerHTML=(DATA.guides||[]).map(g=>`<button 
 function guideDetail(id){const g=DATA.guides.find(x=>x.id===id);$('guideDetail').innerHTML=`<div class="card"><h3>${g.icon} ${esc(g.name)}</h3><p>${esc(g.simple)}</p><p><b>🚑</b> ${esc(g.urg)}</p></div>`;$('guideDetail').scrollIntoView()}
 async function login(){try{const d=await api('/api/login','POST',{username:$('username').value,password:$('password').value});user=d.user;PAY=d.payment;paintUser()}catch(e){alert(e.message)}}
 function paintUser(){if(user){const until=user.memberUntil?new Date(user.memberUntil).toLocaleDateString('es-MX'):'';
-$('who').innerHTML=`<b>Hola, ${esc(user.name||user.username)}</b> ${user.founder?'👑 Fundador — acceso total gratis de por vida':user.trial?`🎁 2 días gratis: acceso libre hasta el ${until}. Después $27/semana, $60/15 días o $100/mes`:user.active?`✅ Acceso activo hasta el ${until}`:'⏳ Sin acceso activo'} <button class="sec" onclick="logout()">Salir</button>`;
+$('who').innerHTML=`<b>Hola, ${esc(user.name||user.username)}</b> ${user.founder?'👑 Fundador — acceso total gratis de por vida':user.trial?`🎁 1 día gratis: acceso libre hasta el ${until}. Después $27/semana, $60/15 días o $100/mes`:user.active?`✅ Acceso activo hasta el ${until}`:'⏳ Sin acceso activo'} <button class="sec" onclick="logout()">Salir</button>`;
 $('authForm').classList.add('hidden');renderPay()}}
 function renderPay(){const show=user&&!user.active;$('pay').classList.toggle('hidden',!show);if(!show||!PAY)return;
 $('payInfo').innerHTML=PAY.plans.map(pl=>`<div class="card" style="margin:8px 0"><h3>${pl.label} — $${pl.price} MXN</h3>
@@ -184,7 +184,7 @@ if(st.status==='confirmed'){clearInterval(payTimer);user=st.user;$('payResult').
 }catch(e){alert(e.message)}}
 async function logout(){await api('/api/logout','POST',{});location.reload()}
 async function ask(){const text=$('question').value.trim();if(!text)return alert('Escribe tu pregunta');$('answer').classList.remove('hidden');$('answer').textContent='Pensando…';
-try{const d=await api('/api/ask','POST',{text,specialty:$('specialty').value});lastAnswer=d.answer;$('answer').textContent=d.answer}catch(e){$('answer').textContent=e.message;if(user&&!user.active){renderPay();$('pay').scrollIntoView()}else if(!user)alert('Regístrate primero: tienes 2 días gratis de acceso libre. Después $27 por semana, $60 cada 15 días o $100 al mes.')}}
+try{const d=await api('/api/ask','POST',{text,specialty:$('specialty').value});lastAnswer=d.answer;$('answer').textContent=d.answer}catch(e){$('answer').textContent=e.message;if(user&&!user.active){renderPay();$('pay').scrollIntoView()}else if(!user)alert('Regístrate primero: tienes 1 día gratis de acceso libre. Después $27 por semana, $60 cada 15 días o $100 al mes.')}}
 function speak(){if(!lastAnswer)return alert('Primero pregunta algo');const u=new SpeechSynthesisUtterance(lastAnswer);u.lang='es-MX';u.rate=1;speechSynthesis.cancel();speechSynthesis.speak(u)}
 function voiceIn(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert('Tu teléfono no deja dictar aquí. Escribe tu pregunta.');const r=new R();r.lang='es-MX';r.onresult=e=>{$('question').value=e.results[0][0].transcript;ask()};r.start()}
 function renderSpecs(){const q=($('searchSpec').value||'').toLowerCase();$('specs').innerHTML=DATA.specialties.filter(s=>(s.name+' '+s.desc+' '+s.keys).toLowerCase().includes(q)).map(s=>`<button class="tile" onclick="specDetail('${s.id}')"><span class="icon">${s.icon}</span><b>${esc(s.name)}</b><span>${esc(s.desc)}</span></button>`).join('')}

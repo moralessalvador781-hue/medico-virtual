@@ -11,10 +11,10 @@ import { FARMACIA } from './farmacia.js';
 // Doctor Claro: $27 semana, $60 cada 15 días o $100 al mes (orden Salvador
 // 2026-12-14, supersede gratis). Tarjeta con comisión incluida para que a
 // Salvador le quede neto: $32 / $66 / $108. Concepto SPEI «doctor».
-// 2026-12-15: 2 días gratis de acceso libre al registrarse (sin tarjeta);
+// 2026-12-15: 1 día gratis de acceso libre al registrarse (sin tarjeta);
 // al vencer, precios $27/$60/$100. Si paga durante la prueba, el plan se
 // suma desde el fin de la prueba (confirmPayment extiende member_until).
-const TRIAL_DAYS=2;
+const TRIAL_DAYS=1;
 const PLANS={semana:{id:'semana',label:'1 semana',days:7,price:27,cardPrice:32},quincena:{id:'quincena',label:'15 días',days:15,price:60,cardPrice:66},mes:{id:'mes',label:'1 mes',days:30,price:100,cardPrice:108}};
 const CONCEPTO='doctor';
 const __dirname=path.dirname(fileURLToPath(import.meta.url));
@@ -74,7 +74,7 @@ const isActive=u=>Boolean(u&&(u.founder||(u.member_until&&new Date(u.member_unti
 const inTrial=u=>Boolean(u&&!u.founder&&u.trial_until&&new Date(u.trial_until).getTime()>Date.now()&&(!u.member_until||new Date(u.member_until).getTime()<=new Date(u.trial_until).getTime()+1000));
 const publicUser=u=>u?{id:u.id,username:u.username,name:u.name,founder:!!u.founder,email:u.email||null,memberUntil:u.member_until||null,trialUntil:u.trial_until||null,trial:inTrial(u),trialDays:TRIAL_DAYS,active:isActive(u)}:null;
 function paymentInfo(){return{trialDays:TRIAL_DAYS,plans:Object.values(PLANS),concepto:CONCEPTO,clabe:process.env.PAYMENT_CLABE||process.env.CLABE_CUENTA||null,titular:process.env.CLABE_TITULAR||null,stripeSemana:process.env.STRIPE_LINK_SEMANA||null,stripeQuincena:process.env.STRIPE_LINK_QUINCENA||process.env.STRIPE_LINK_MEMBRESIA||null,stripeMes:process.env.STRIPE_LINK_MES||null}}
-async function requireActive(req,res,next){await auth(req,res,()=>{if(isActive(req.user))return next();res.status(402).json({error:'Tus 2 días gratis terminaron. Elige $27 por semana, $60 cada 15 días o $100 al mes para seguir.',payment:paymentInfo(),user:publicUser(req.user)})})}
+async function requireActive(req,res,next){await auth(req,res,()=>{if(isActive(req.user))return next();res.status(402).json({error:'Tu día gratis terminó. Elige $27 por semana, $60 cada 15 días o $100 al mes para seguir.',payment:paymentInfo(),user:publicUser(req.user)})})}
 async function confirmPayment(payment,method){
   const plan=PLANS[payment.plan]; if(!plan)return false;
   const u=(await q('SELECT * FROM users WHERE id=$1',[payment.user_id])).rows[0]; if(!u)return false;
@@ -144,7 +144,7 @@ app.post('/api/register',rate(10,15),async(req,res)=>{try{const{username,name,pa
   const recovery='DC-'+crypto.randomBytes(6).toString('hex').toUpperCase();
   const trialUntil=isFounder?null:new Date(Date.now()+TRIAL_DAYS*86400000).toISOString();
   const r=await q('INSERT INTO users(username,name,pass,founder,email,consent_at,consent_version,recovery_hash,member_until,trial_until) VALUES($1,$2,$3,$4,$5,now(),$6,$7,$8,$8) RETURNING id,username,name,founder,email,member_until,trial_until',[un,(name||username).slice(0,80),hash(password),isFounder,em||null,LEGAL_VERSION,sha(recovery),trialUntil]);
-  await makeSession(res,r.rows[0].id);res.json({user:publicUser(r.rows[0]),payment:paymentInfo(),trialDays:TRIAL_DAYS,trialNote:isFounder?null:`🎁 Tienes 2 días gratis de acceso libre, sin tarjeta. Después: $27 por semana, $60 cada 15 días o $100 al mes.`,recoveryCode:recovery,recoveryNote:'Guarda tu código de recuperación en un lugar seguro: sirve para recuperar tu cuenta si olvidas tu contraseña. No se vuelve a mostrar.'})}catch(e){res.status(400).json({error:'Ese usuario ya existe o hubo un error'})}});
+  await makeSession(res,r.rows[0].id);res.json({user:publicUser(r.rows[0]),payment:paymentInfo(),trialDays:TRIAL_DAYS,trialNote:isFounder?null:`🎁 Tienes 1 día gratis de acceso libre, sin tarjeta. Después: $27 por semana, $60 cada 15 días o $100 al mes.`,recoveryCode:recovery,recoveryNote:'Guarda tu código de recuperación en un lugar seguro: sirve para recuperar tu cuenta si olvidas tu contraseña. No se vuelve a mostrar.'})}catch(e){res.status(400).json({error:'Ese usuario ya existe o hubo un error'})}});
 app.post('/api/login',rate(15,15),async(req,res)=>{try{const{username,password}=req.body||{};const r=await q('SELECT * FROM users WHERE username=$1',[norm(username).trim()]);const u=r.rows[0];if(!u||!verify(password,u.pass))return res.status(401).json({error:'Usuario o contraseña incorrectos'});await makeSession(res,u.id);res.json({user:publicUser(u),payment:paymentInfo()})}catch(e){res.status(500).json({error:'Error del servidor'})}});
 app.post('/api/forgot',rate(5,15),async(req,res)=>{try{const un=norm(req.body?.username).trim();const u=(await q('SELECT * FROM users WHERE username=$1',[un])).rows[0];
   if(u&&u.email){const token=crypto.randomBytes(24).toString('hex');await q("UPDATE users SET reset_hash=$1,reset_until=now()+interval '1 hour' WHERE id=$2",[sha(token),u.id]);
@@ -163,7 +163,7 @@ app.post('/api/logout',async(req,res)=>{const t=cookies(req).med_session;if(t)aw
 app.get('/api/me',auth,(req,res)=>res.json({user:publicUser(req.user),payment:paymentInfo()}));
 app.post('/api/ask',rate(60,15),async(req,res)=>{try{const{text,specialty}=req.body||{};if(!text||String(text).length>2000)return res.status(400).json({error:'Escribe tu pregunta'});const out=answerDoctor(text,specialty);
   let uid=null,user=null;const t=cookies(req).med_session;if(t){const r=await q('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=$1',[t]);user=r.rows[0]||null;uid=user?.id||null}
-  if(!isActive(user)&&!out.danger)return res.status(402).json({error:user?'Tus 2 días gratis terminaron. Elige $27 por semana, $60 cada 15 días o $100 al mes para seguir.':'Regístrate y tienes 2 días gratis de acceso libre. Después: $27 por semana, $60 cada 15 días o $100 al mes.',payment:paymentInfo(),user:publicUser(user)});
+  if(!isActive(user)&&!out.danger)return res.status(402).json({error:user?'Tu día gratis terminó. Elige $27 por semana, $60 cada 15 días o $100 al mes para seguir.':'Regístrate y tienes 1 día gratis de acceso libre. Después: $27 por semana, $60 cada 15 días o $100 al mes.',payment:paymentInfo(),user:publicUser(user)});
   await q('INSERT INTO chats(user_id,specialty,question,answer) VALUES($1,$2,$3,$4)',[uid,out.specialty.id,text,out.answer]);
   res.json(out)}catch(e){res.status(500).json({error:e.message})}});
 app.get('/api/my',requireActive,async(req,res)=>{const[profile,meds,logs,chats]=await Promise.all([
