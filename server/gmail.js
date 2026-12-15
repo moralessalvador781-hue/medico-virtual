@@ -1,6 +1,6 @@
 // Doctor Claro — lectura directa de avisos SPEI en Gmail (mismo patrón que
 // El Oráculo / Ejercicio y Nutrición). Aviso «Recibiste un SPEI» de Spin
-// by OXXO; concepto exacto «doctor»; monto $60 cada 15 días. Credenciales solo por entorno: GMAIL_CLIENT_ID,
+// by OXXO; concepto exacto «doctor»; montos $27/$60/$100 según plan. Credenciales solo por entorno: GMAIL_CLIENT_ID,
 // GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN. Sin ellas se apaga solo y el
 // fundador confirma a mano en su panel.
 const CONCEPT = "doctor";

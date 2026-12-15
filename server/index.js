@@ -5,14 +5,16 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { SYMPTOMS, MEDS, RED_FLAGS } from './content.js';
 import { pollSpeiNotices } from './gmail.js';
-// Doctor Claro: $27 por semana o $60 cada 15 días (orden Salvador 2026-12-14,
-// supersede gratis). Tarjeta con comisión incluida para que a Salvador le
-// quede neto el precio: semana $32, quincena $66. Concepto SPEI «doctor».
-const PLANS={semana:{id:'semana',label:'1 semana',days:7,price:27,cardPrice:32},quincena:{id:'quincena',label:'15 días',days:15,price:60,cardPrice:66}};
+import { ICONS } from './icons.js';
+// Doctor Claro: $27 semana, $60 cada 15 días o $100 al mes (orden Salvador
+// 2026-12-14, supersede gratis). Tarjeta con comisión incluida para que a
+// Salvador le quede neto: $32 / $66 / $108. Concepto SPEI «doctor».
+const PLANS={semana:{id:'semana',label:'1 semana',days:7,price:27,cardPrice:32},quincena:{id:'quincena',label:'15 días',days:15,price:60,cardPrice:66},mes:{id:'mes',label:'1 mes',days:30,price:100,cardPrice:108}};
 const CONCEPTO='doctor';
 const __dirname=path.dirname(fileURLToPath(import.meta.url));
 const SPECIALTIES=JSON.parse(fs.readFileSync(path.join(__dirname,'specialties.json'),'utf8'));
 const app=express(); app.use('/api/webhooks/stripe',express.raw({type:'application/json'})); app.use(express.json({limit:'1mb'}));
+for(const [name,b64] of Object.entries(ICONS))app.get('/'+name,(req,res)=>{res.type('png').set('Cache-Control','public,max-age=31536000,immutable').send(Buffer.from(b64,'base64'))});
 app.use(express.static(path.join(__dirname,'..','public')));
 let pool;
 async function initDb(){
@@ -42,8 +44,8 @@ async function makeSession(res,uid){const t=crypto.randomBytes(32).toString('hex
 
 const isActive=u=>Boolean(u&&(u.founder||(u.member_until&&new Date(u.member_until).getTime()>Date.now())));
 const publicUser=u=>u?{id:u.id,username:u.username,name:u.name,founder:!!u.founder,email:u.email||null,memberUntil:u.member_until||null,active:isActive(u)}:null;
-function paymentInfo(){return{plans:Object.values(PLANS),concepto:CONCEPTO,clabe:process.env.PAYMENT_CLABE||process.env.CLABE_CUENTA||null,titular:process.env.CLABE_TITULAR||null,stripeSemana:process.env.STRIPE_LINK_SEMANA||null,stripeQuincena:process.env.STRIPE_LINK_QUINCENA||process.env.STRIPE_LINK_MEMBRESIA||null}}
-async function requireActive(req,res,next){await auth(req,res,()=>{if(isActive(req.user))return next();res.status(402).json({error:'Tu acceso venció o aún no pagas. Elige $27 por semana o $60 cada 15 días.',payment:paymentInfo(),user:publicUser(req.user)})})}
+function paymentInfo(){return{plans:Object.values(PLANS),concepto:CONCEPTO,clabe:process.env.PAYMENT_CLABE||process.env.CLABE_CUENTA||null,titular:process.env.CLABE_TITULAR||null,stripeSemana:process.env.STRIPE_LINK_SEMANA||null,stripeQuincena:process.env.STRIPE_LINK_QUINCENA||process.env.STRIPE_LINK_MEMBRESIA||null,stripeMes:process.env.STRIPE_LINK_MES||null}}
+async function requireActive(req,res,next){await auth(req,res,()=>{if(isActive(req.user))return next();res.status(402).json({error:'Tu acceso venció o aún no pagas. Elige $27 por semana, $60 cada 15 días o $100 al mes.',payment:paymentInfo(),user:publicUser(req.user)})})}
 async function confirmPayment(payment,method){
   const plan=PLANS[payment.plan]; if(!plan)return false;
   const u=(await q('SELECT * FROM users WHERE id=$1',[payment.user_id])).rows[0]; if(!u)return false;
@@ -108,7 +110,7 @@ app.post('/api/logout',async(req,res)=>{const t=cookies(req).med_session;if(t)aw
 app.get('/api/me',auth,(req,res)=>res.json({user:publicUser(req.user),payment:paymentInfo()}));
 app.post('/api/ask',async(req,res)=>{try{const{text,specialty}=req.body;if(!text)return res.status(400).json({error:'Escribe tu pregunta'});const out=answerDoctor(text,specialty);
   let uid=null,user=null;const t=cookies(req).med_session;if(t){const r=await q('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=$1',[t]);user=r.rows[0]||null;uid=user?.id||null}
-  if(!isActive(user)&&!out.danger)return res.status(402).json({error:'Elige tu acceso: $27 por semana o $60 cada 15 días.',payment:paymentInfo(),user:publicUser(user)});
+  if(!isActive(user)&&!out.danger)return res.status(402).json({error:'Elige tu acceso: $27 por semana, $60 cada 15 días o $100 al mes.',payment:paymentInfo(),user:publicUser(user)});
   await q('INSERT INTO chats(user_id,specialty,question,answer) VALUES($1,$2,$3,$4)',[uid,out.specialty.id,text,out.answer]);
   res.json(out)}catch(e){res.status(500).json({error:e.message})}});
 app.get('/api/my',requireActive,async(req,res)=>{const[profile,meds,logs,chats]=await Promise.all([
@@ -127,7 +129,7 @@ app.post('/api/checkout',auth,async(req,res)=>{try{
   const email=(req.body?.email||req.user.email||'').trim().toLowerCase();
   if(method==='stripe'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return res.status(400).json({error:'Escribe tu correo para activar tu pago con tarjeta.'});
   if(email)await q('UPDATE users SET email=$1 WHERE id=$2',[email,req.user.id]);
-  const info=paymentInfo(); const stripeLink=plan.id==='semana'?info.stripeSemana:info.stripeQuincena;
+  const info=paymentInfo(); const stripeLink=plan.id==='semana'?info.stripeSemana:plan.id==='mes'?info.stripeMes:info.stripeQuincena;
   if(method==='stripe'&&!stripeLink)return res.status(503).json({error:'Pago con tarjeta aún no configurado. Usa transferencia.',payment:info});
   if(method==='spei'&&!info.clabe)return res.status(503).json({error:'Transferencia aún no configurada.',payment:info});
   const amount=method==='stripe'?plan.cardPrice:plan.price;

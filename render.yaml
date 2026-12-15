@@ -24,6 +24,8 @@ services:
         sync: false
       - key: STRIPE_LINK_QUINCENA
         sync: false
+      - key: STRIPE_LINK_MES
+        sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
       - key: GMAIL_CLIENT_ID

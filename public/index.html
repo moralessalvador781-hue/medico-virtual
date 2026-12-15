@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Doctor Claro — Médico Virtual</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><meta name="theme-color" content="#0e7c66">
+<title>Doctor Claro — Médico Virtual</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Doctor Claro"><meta name="theme-color" content="#0096a8">
 <style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#e8f6f3;color:#12332b;padding-top:env(safe-area-inset-top)}
 header{background:#0e7c66;color:#fff;padding:18px 16px;position:sticky;top:0;z-index:5}h1{margin:0;font-size:26px}.sub{opacity:.92}
 main{max-width:900px;margin:auto;padding:14px 14px 90px}.card{background:#fff;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #0001}
@@ -11,10 +11,10 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid 
 nav button{background:none;color:#0b5c4c;font-size:13px;padding:6px}nav button.on{font-weight:800;text-decoration:underline}
 .warn{background:#fff3cd;border:1px solid #f0d48a}.danger{background:#fdecea;border:1px solid #f3b3ae}.chat{white-space:pre-wrap;line-height:1.55;background:#f2faf7;border-radius:14px;padding:14px}
 .hidden{display:none}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}small{color:#567}</style></head><body>
-<header><h1>🩺 Doctor Claro</h1><div class="sub">Médico virtual con explicaciones claras y simples</div></header>
+<header style="display:flex;gap:14px;align-items:center"><img src="/icon-192.png" alt="Logo Doctor Claro" width="64" height="64" style="border-radius:16px;box-shadow:0 4px 14px #0004"><div><h1>Doctor Claro</h1><div class="sub">Médico virtual con explicaciones claras y simples</div></div></header>
 <main>
 <section class="card warn"><b>⚠️ Importante:</b> Esto orienta y explica simple. <b>No es un diagnóstico y no sustituye a un médico real.</b> Si es urgencia, llama al <b>911</b>.</section>
-<section id="auth" class="card"><h2>Entrar</h2><p><b>$27 por semana</b> o <b>$60 cada 15 días</b> · Fundador gratis de por vida</p><div id="who"></div>
+<section id="auth" class="card"><h2>Entrar</h2><p><b>$27 por semana</b>, <b>$60 cada 15 días</b> o <b>$100 al mes</b> · Fundador gratis de por vida</p><div id="who"></div>
 <div id="authForm"><input id="username" placeholder="Usuario (ej. salvador)" autocomplete="username"><input id="name" placeholder="Tu nombre">
 <input id="password" type="password" placeholder="Contraseña" autocomplete="current-password"><input id="email" type="email" placeholder="Correo (para activar tu pago)" autocomplete="email">
 <div class="row"><button onclick="login()">Ya tengo usuario</button><button class="sec" onclick="register()">Registrarme y entrar</button></div>
@@ -22,7 +22,7 @@ nav button{background:none;color:#0b5c4c;font-size:13px;padding:6px}nav button.o
 <button id="install" class="sec" onclick="installApp()">📲 Descargar la app</button></section>
 
 <section id="pay" class="card hidden"><h2>💳 Tu acceso a Doctor Claro</h2>
-<p><b>$27 por semana</b> o <b>$60 cada 15 días</b>. Sin pago al vencer, se cancela solo; al pagar se reactiva solo.</p>
+<p><b>$27 por semana</b>, <b>$60 cada 15 días</b> o <b>$100 al mes</b>. Sin pago al vencer, se cancela solo; al pagar se reactiva solo.</p>
 <div id="payInfo"></div><div id="payResult"></div></section>
 <section id="view-doctor" class="view"><div class="card"><h2>💬 Pregunta al médico virtual</h2>
 <select id="specialty"><option value="">Que elija solo la especialidad</option></select>
@@ -85,7 +85,7 @@ if(st.status==='confirmed'){clearInterval(payTimer);user=st.user;$('payResult').
 }catch(e){alert(e.message)}}
 async function logout(){await api('/api/logout','POST',{});location.reload()}
 async function ask(){const text=$('question').value.trim();if(!text)return alert('Escribe tu pregunta');$('answer').classList.remove('hidden');$('answer').textContent='Pensando…';
-try{const d=await api('/api/ask','POST',{text,specialty:$('specialty').value});lastAnswer=d.answer;$('answer').textContent=d.answer}catch(e){$('answer').textContent=e.message;if(user&&!user.active){renderPay();$('pay').scrollIntoView()}else if(!user)alert('Entra o regístrate primero, y elige $27 por semana o $60 cada 15 días.')}}
+try{const d=await api('/api/ask','POST',{text,specialty:$('specialty').value});lastAnswer=d.answer;$('answer').textContent=d.answer}catch(e){$('answer').textContent=e.message;if(user&&!user.active){renderPay();$('pay').scrollIntoView()}else if(!user)alert('Entra o regístrate primero, y elige $27 por semana, $60 cada 15 días o $100 al mes.')}}
 function speak(){if(!lastAnswer)return alert('Primero pregunta algo');const u=new SpeechSynthesisUtterance(lastAnswer);u.lang='es-MX';u.rate=1;speechSynthesis.cancel();speechSynthesis.speak(u)}
 function voiceIn(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return alert('Tu teléfono no deja dictar aquí. Escribe tu pregunta.');const r=new R();r.lang='es-MX';r.onresult=e=>{$('question').value=e.results[0][0].transcript;ask()};r.start()}
 function renderSpecs(){const q=($('searchSpec').value||'').toLowerCase();$('specs').innerHTML=DATA.specialties.filter(s=>(s.name+' '+s.desc+' '+s.keys).toLowerCase().includes(q)).map(s=>`<button class="tile" onclick="specDetail('${s.id}')"><span class="icon">${s.icon}</span><b>${esc(s.name)}</b><span>${esc(s.desc)}</span></button>`).join('')}
