@@ -112,25 +112,102 @@ function routeSpecialty(text,chosen){
   for(const s of SPECIALTIES){let sc=0;for(const k of norm(s.keys+' '+s.name).split(/\s+/)) if(k.length>3&&t.includes(k))sc++; if(sc>score){score=sc;best=s}}
   return best;
 }
-function answerDoctor(text,chosen){
-  const t=norm(text); const spec=routeSpecialty(text,chosen);
-  const danger=['dolor de pecho','me falta el aire','no puedo respirar','desmay','convulsion','vomito con sangre','sangrado fuerte','debilidad de un lado','habla rara','quiero morir','hacerme dano','suicid','labios morados','hinchazon de labios','no despierta','dolor muy fuerte'];
-  const isDanger=danger.some(d=>t.includes(norm(d)));
-  const sym=SYMPTOMS.find(s=>norm(s.keys+' '+s.name).split(/\s+/).some(k=>k.length>3&&t.includes(k)));
-  const med=MEDS.find(m=>norm(m.keys+' '+m.name).split(/\s+/).some(k=>k.length>3&&t.includes(k)));
+function affirmed(t,phrases){return phrases.some(ph=>{const x=norm(ph);let i=t.indexOf(x);while(i>=0){const before=t.slice(Math.max(0,i-24),i);if(!/(^|\s)(no|sin|niega|nunca|tampoco|ni)\s+(\w+\s+){0,2}$/.test(before))return true;i=t.indexOf(x,i+x.length)}return false})}
+function scoreItem(t,item){let sc=0;const name=norm(item.name);if(t.includes(name))sc+=8;for(const k of norm(item.keys||'').split(/\s+/)){if(k.length>3&&new RegExp('(^|[^a-z0-9])'+k+'([^a-z0-9]|$)').test(t))sc+=k.length>6?3:2}return sc}
+function ranked(t,items){return items.map(x=>({x,sc:scoreItem(t,x)})).filter(y=>y.sc>0).sort((a,b)=>b.sc-a.sc)}
+// Varios síntomas a la vez (orden Salvador 2026-12-15): los elegidos con los
+// botones llegan por id (exactos) y del texto libre se detectan TODOS los que
+// coincidan, sin contar los negados («no tengo fiebre») ni genéricos sueltos.
+const GENERIC_KEYS=new Set(['dolor','sangre','alta','alto','ojos','oido','orina','pecho','sin','con','quiero','ganas','para']);
+function affirmedWord(t,phrases){return phrases.some(ph=>{const x=norm(ph).replace(/[/()]/g,' ').replace(/\s+/g,' ').trim();const re=new RegExp('(^|[^a-z0-9])'+x.replace(/ /g,'\\s+')+'([a-z0-9]*)','g');let m;while((m=re.exec(t))){if(m[2]&&!x.includes(' ')&&x.length<6)continue;const before=t.slice(Math.max(0,m.index-24),m.index+m[1].length);if(!/(^|\s)(no|sin|niega|nunca|tampoco|ni)\s+(\w+\s+){0,2}$/.test(before))return true}return false})}
+const CONTEXT_REQUIRED={'dolor-garganta-nino':['nino','nina','bebe','hijo','hija'],'embarazo':['embaraz'],'alergia':['alergia','estornudos','ojos llorosos'],'dolor-pecho-nino':['rinon','piedra','colico'],'vision':['vista','vision','no veo','borrosa'],'oido-zumbido':['zumbido','tinnitus'],'ojo-rojo':['ojo rojo','conjuntivitis'],'piel-ronchas':['ronchas','comezon','sarpullido']};
+function detectSymptoms(t,selectedIds){
+  const picked=new Map();
+  for(const id of (Array.isArray(selectedIds)?selectedIds:[]).slice(0,10)){
+    const s=SYMPTOMS.find(x=>x.id===String(id)); if(s)picked.set(s.id,{sym:s,sc:100});
+  }
+  for(const s of SYMPTOMS){
+    if(picked.has(s.id))continue;
+    const req=CONTEXT_REQUIRED[s.id];
+    if(req&&!affirmedWord(t,req))continue;
+    let sc=0;
+    if(affirmedWord(t,[s.name]))sc+=8;
+    for(const k of norm(s.keys||'').split(/\s+/)){
+      if((k.length<4&&k!=='tos')||GENERIC_KEYS.has(k))continue;
+      if(affirmedWord(t,[k]))sc+=k.length>6?3:2;
+    }
+    if(sc>=2)picked.set(s.id,{sym:s,sc});
+  }
+  return [...picked.values()].sort((a,b)=>b.sc-a.sc).slice(0,6).map(x=>x.sym);
+}
+function answerDoctor(text,chosen,ctx={}){
+  const t=norm(text);
+  const medR=ranked(t,MEDS);
+  const syms=detectSymptoms(t,ctx.symptoms);
+  const sym=syms[0]||null, sym2=syms[1]||null, med=medR[0]?.x||null;
+  const spec=(chosen&&SPECIALTIES.find(s=>s.id===chosen))||(sym&&SPECIALTIES.find(s=>s.id===sym.spec))||routeSpecialty(text,chosen);
+  const tempM=t.match(/(3[5-9]|4[0-2])([.,]\d)?\s*(°|grados|c\b)?/);const temp=tempM?parseFloat((tempM[1]+(tempM[2]||'')).replace(',','.')):null;
+  const intM=t.match(/(\d{1,2})\s*(de|\/)\s*10/);const intensity=intM?Math.min(10,+intM[1]):(/muy fuerte|insoportable/.test(t)?9:/fuerte/.test(t)?7:/leve|poco/.test(t)?3:null);
+  const ageM=t.match(/tengo\s+(\d{1,3})\s+anos/);const age=ageM?+ageM[1]:(ctx.age?parseInt(ctx.age)||null:null);
+  const child=affirmed(t,['mi bebe','mi hijo','mi hija','nino','nina','bebe de']);
+  const babyMonths=(t.match(/(\d{1,2})\s*meses/)||[])[1];const pregnant=affirmed(t,['embarazada','embarazo']);
+  const duration=(t.match(/desde (hoy|ayer|anoche|hace \d+ (hora|horas|dia|dias|semana|semanas|mes|meses))/)||[])[0]||(affirmed(t,['hoy'])?'hoy':affirmed(t,['ayer'])?'ayer':null);
+  const has=(...ph)=>affirmed(t,ph);
+  const red=[];
+  if(has('quiero morir','hacerme dano','suicid','quitarme la vida'))red.push('ideas de hacerte daño');
+  if(has('dolor de pecho','opresion en el pecho','aprieta el pecho'))red.push('dolor u opresión en el pecho');
+  if(has('no puedo respirar','me falta el aire','falta de aire fuerte','labios morados','no puedo hablar completo'))red.push('falta de aire importante');
+  if(has('debilidad de un lado','habla rara','boca torcida','no puedo mover un brazo','vision de golpe'))red.push('posible señal de embolia (cara/brazo/habla)');
+  if(has('convulsion','desmay','no despierta','confusion fuerte'))red.push('convulsión, desmayo o confusión');
+  if(has('vomito con sangre','sangrado fuerte','no para la sangre','popo negra con mareo'))red.push('sangrado importante');
+  if(has('hinchazon de labios','hinchazon de lengua','se me hincha la garganta')&&has('falta el aire','silbido','no puedo respirar','mareo'))red.push('posible alergia grave');
+  if(temp!==null&&temp>=39.5)red.push(`temperatura de ${temp}°C`);
+  if(child&&babyMonths!==undefined&&+babyMonths<3&&has('fiebre'))red.push('bebé menor de 3 meses con fiebre');
+  if(pregnant&&has('sangrado','dolor fuerte','vista borrosa','se mueve menos','menos movimientos'))red.push('señal de alarma en embarazo');
+  if(has('abdomen duro','panza dura')&&has('dolor'))red.push('abdomen duro con dolor');
+  const isDanger=red.length>0;
+  const yellow=[];
+  if(temp!==null&&temp>=38.5&&temp<39.5)yellow.push(`temperatura de ${temp}°C`);
+  if(intensity!==null&&intensity>=8)yellow.push(`intensidad ${intensity}/10`);
+  if(has('sangre en orina','sangre en popo','sangre en heces'))yellow.push('sangre en orina o popó');
+  if(has('no orina','no puedo orinar','mucha sed y mareo','no retiene liquidos'))yellow.push('posible deshidratación o problema para orinar');
+  if(has('vomito','diarrea')&&has('mareo','mucha sed','no orina','fiebre'))yellow.push('vómito/diarrea con señal de deshidratación o fiebre');
+  if(/hace [3-9] dias|hace \d+ semanas/.test(t)&&sym)yellow.push('lleva varios días');
+  const symIds=syms.map(s=>s.id);
+  if(symIds.includes('vomito')&&symIds.includes('diarrea'))yellow.push('vómito y diarrea juntos: cuidado con deshidratarte');
+  if(syms.length>=3&&has('fiebre'))yellow.push(`${syms.length} síntomas juntos con fiebre`);
+  const missing=[];
+  if(!duration)missing.push('desde cuándo');
+  if(intensity===null&&sym)missing.push('qué tan fuerte del 1 al 10');
+  if(has('fiebre')&&temp===null)missing.push('temperatura exacta');
+  if(!age&&!child)missing.push('edad');
+  if(med||has('que puedo tomar','que tomo')){missing.push('alergias');if(!pregnant)missing.push('si hay embarazo');missing.push('enfermedades como riñón, hígado, gastritis, diabetes o presión alta')}
+  const uniqMissing=[...new Set(missing)].slice(0,4);
+  const precision=isDanger?'alta para urgencia':sym&&uniqMissing.length<=1?'alta':sym||med?'media':'baja';
   let parts=[];
-  parts.push(`Soy tu asistente de ${spec.name} ${spec.icon}. Te lo explico simple, como para entenderlo a la primera.`);
-  if(isDanger) parts.push('🚨 Esto puede ser urgencia. Llama al 911 o ve a urgencias ahora. No esperes a que se quite solo. Si piensas hacerte daño: 911 o Línea de la Vida 800 911 2000 (gratis en México).');
-  if(/embaraz/.test(t))parts.push('🤰 En embarazo: cualquier sangrado, dolor fuerte, vista borrosa o que el bebé se mueva menos se revisa hoy en urgencias. No tomes medicamentos nuevos sin preguntar.');
-  if(/bebe|hijo|hija|nino|nina/.test(t))parts.push('🧒 En niños importa cómo se ve: si no despierta bien, no toma líquidos, respira rápido/hundido o es menor de 3 meses con fiebre, urgencias ya.');
-  if(sym){parts.push(`Sobre ${sym.name.toLowerCase()}: ${sym.simple}`);parts.push(`En casa: ${sym.casa}`);parts.push(`Evita: ${sym.no}`);parts.push(`Cuándo urgencias: ${sym.urg}`);}
-  else if(med){parts.push(`${med.name}: sirve para ${med.para}`);parts.push(med.simple);parts.push(`Cuidado: ${med.cuidado}`);}
-  else {parts.push(spec.atiende);parts.push('Para orientarte mejor dime: ¿desde cuándo, qué tan fuerte del 1 al 10, y tienes fiebre, dolor, vómito o falta de aire?');}
+  parts.push(`🩺 Asistente de ${spec.name} ${spec.icon}. Precisión de esta orientación: ${precision}${uniqMissing.length?` (falta: ${uniqMissing.join(', ')})`:''}.`);
+  const understood=[syms.length?syms.map(s=>s.name.toLowerCase()).join(' + '):null,duration?`desde ${duration.replace(/^desde /,'')}`:null,intensity!==null?`intensidad ${intensity}/10`:null,temp!==null?`temperatura ${temp}°C`:null,age?`${age} años`:null].filter(Boolean);
+  if(understood.length)parts.push(`Lo que entendí: ${understood.join(' · ')}. Si algo está mal, corrígeme y afino la respuesta.`);
+  if(isDanger)parts.push(`🚨 URGENCIA: detecté ${red.join(', ')}. Llama al 911 o ve a urgencias ahora. No esperes a que se quite solo.${has('quiero morir','hacerme dano','suicid')?' Línea de la Vida: 800 911 2000 (gratis en México).':''}`);
+  else if(yellow.length)parts.push(`🟡 Revísate hoy: ${yellow.join(', ')}. Si empeora, urgencias.`);
+  if(pregnant)parts.push('🤰 En embarazo: sangrado, dolor fuerte, vista borrosa, hinchazón brusca o que el bebé se mueva menos se revisa hoy. No tomes medicamentos nuevos sin preguntar.');
+  if(child)parts.push('🧒 En niños importa cómo se ve: si no despierta bien, no toma líquidos, respira rápido o hundido, o es menor de 3 meses con fiebre, urgencias ya. Nunca aspirina en niños.');
+  if(syms.length>1)parts.push(`Me dijiste ${syms.length} síntomas: ${syms.map(s=>s.name).join(', ')}. Los reviso juntos, porque combinados pueden cambiar la urgencia.`);
+  syms.forEach((s,i)=>{
+    parts.push(`${syms.length>1?(i+1)+') ':''}${s.icon} ${s.name} — qué puede ser (no es diagnóstico): ${s.simple}\n✅ Qué hacer ahora: ${s.casa}\n⛔ Evita: ${s.no}\n🚑 Urgencias si: ${s.urg}`);
+  });
+  if(syms.length>1)parts.push('Si los síntomas empeoran juntos, no puedes tomar líquidos, te falta el aire o el dolor se hace fuerte, busca atención hoy en persona.');
+  if(med){parts.push(`💊 ${med.name}: sirve para ${med.para} ${med.simple}`);parts.push(`⚠️ Cuidado: ${med.cuidado} No te doy una dosis personal sin receta: sigue la etiqueta o lo que te recetaron y confirma alergias, embarazo y otras enfermedades.`);}
+  if(!sym&&!med)parts.push('Con esos datos no puedo afinar sin adivinar. Dime todos tus síntomas juntos, desde cuándo, intensidad 1 a 10, temperatura si hay fiebre, tu edad y qué medicamentos tomas. Con eso te oriento preciso.');
+  if(ctx.allergies&&!/ninguna|no\b/i.test(ctx.allergies))parts.push(`📌 Tomé en cuenta tu alergia guardada: ${ctx.allergies}. Avísala antes de cualquier medicamento.`);
+  if(ctx.conditions)parts.push(`📌 Tomé en cuenta tus enfermedades guardadas: ${ctx.conditions}. Pueden cambiar qué medicamento es seguro.`);
+  if(uniqMissing.length&&!isDanger)parts.push(`Para afinar más, respóndeme: ${uniqMissing.join(', ')}.`);
   parts.push(`Qué llevar a tu cita: ${spec.llevar}`);
   parts.push('⚠️ No soy un médico real y esto no es un diagnóstico. No sustituye una consulta. Si empeoras, busca atención en persona.');
-  const warnWords=['fiebre alta','vomito','diarrea','sangrado','dolor fuerte','no orina','embaraz','bebe','convulsion'];
-  const semaforo=isDanger?{nivel:'rojo',emoji:'🔴',texto:'Urgencia: llama al 911 o ve a urgencias ahora'}:warnWords.some(w=>t.includes(norm(w)))?{nivel:'amarillo',emoji:'🟡',texto:'Revísate hoy: si empeora, urgencias'}:{nivel:'verde',emoji:'🟢',texto:'Sin señal de urgencia en lo que escribiste; vigila y si empeora busca atención'};
-  return {specialty:spec,answer:parts.join('\n\n'),danger:isDanger,semaforo,chips:['¿Desde cuándo?','¿Qué tan fuerte 1 a 10?','Tengo fiebre','Me duele mucho','¿Qué puedo tomar?','¿Cuándo voy a urgencias?']};
+  const semaforo=isDanger?{nivel:'rojo',emoji:'🔴',texto:'Urgencia: llama al 911 o ve a urgencias ahora'}:yellow.length?{nivel:'amarillo',emoji:'🟡',texto:'Revísate hoy: si empeora, urgencias'}:{nivel:'verde',emoji:'🟢',texto:'Sin señal de urgencia en lo que escribiste; vigila y si empeora busca atención'};
+  const spoken=(isDanger?`Urgencia. Detecté ${red.join(', ')}. Llama al 911 o ve a urgencias ahora. `:`${semaforo.texto}. `)+(sym?`${syms.length>1?`Tus ${syms.length} síntomas: ${syms.map(s=>s.name).join(', ')}. `:''}${sym.name}. ${sym.simple} Qué hacer ahora: ${sym.casa} Urgencias si: ${sym.urg}`:med?`${med.name}. Sirve para ${med.para} Cuidado: ${med.cuidado}`:'Necesito más datos para orientarte preciso: síntoma principal, desde cuándo, intensidad del 1 al 10 y tu edad.');
+  const chips=isDanger?['Ya llamé al 911','Estoy en urgencias']:uniqMissing.includes('desde cuándo')?['Desde hoy','Desde ayer','Hace 3 días','Hace 1 semana']:uniqMissing.includes('temperatura exacta')?['Temperatura 38 grados','Temperatura 38.5 grados','Temperatura 39 grados','No tengo termómetro']:['Intensidad 3 de 10','Intensidad 6 de 10','Intensidad 9 de 10','¿Qué puedo tomar?','¿Cuándo voy a urgencias?'];
+  return {specialty:spec,answer:parts.join('\n\n'),spoken:spoken.slice(0,650),precision,missing:uniqMissing,detected:{symptom:sym?.id||null,secondSymptom:sym2?.id||null,symptoms:symIds,med:med?.id||null,temp,intensity,duration,age},symptoms:syms.map(s=>({id:s.id,name:s.name,icon:s.icon})),danger:isDanger,semaforo,chips};
 }
 app.get('/health',async(req,res)=>{let db=false;try{await q('SELECT 1');db=true}catch{}res.status(db?200:503).json({ok:db,app:'medico-virtual',db,specialties:SPECIALTIES.length,symptoms:SYMPTOMS.length,meds:MEDS.length,guides:GUIDES.length,farmacia:FARMACIA.length,farmaciaRx:FARMACIA.filter(x=>x.requiresRx).length,plans:Object.values(PLANS),trialDays:TRIAL_DAYS,content:CONTENT_REVIEW,legal:LEGAL_VERSION,uptimeSec:Math.round(process.uptime())})});
 app.get('/privacidad',(req,res)=>res.type('html').send(PRIVACIDAD));
@@ -164,8 +241,12 @@ app.post('/api/reset',rate(10,15),async(req,res)=>{try{const{username,code,passw
   res.json({ok:true,recoveryCode:recovery,note:'Contraseña cambiada. Guarda tu nuevo código de recuperación.'})}catch{res.status(500).json({error:'Error del servidor'})}});
 app.post('/api/logout',async(req,res)=>{const t=cookies(req).med_session;if(t)await q('DELETE FROM sessions WHERE token=$1',[t]);res.setHeader('Set-Cookie','med_session=; Path=/; Max-Age=0');res.json({ok:true})});
 app.get('/api/me',auth,(req,res)=>res.json({user:publicUser(req.user),payment:paymentInfo()}));
-app.post('/api/ask',rate(20,15),async(req,res)=>{try{const{text,specialty}=req.body||{};if(!text||String(text).trim().length<3||String(text).length>2000)return res.status(400).json({error:'Escribe tu pregunta'});const out=answerDoctor(text,specialty);
-  let uid=null,user=null;const t=cookies(req).med_session;if(t){const r=await q('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=$1',[t]);user=r.rows[0]||null;uid=user?.id||null}
+app.post('/api/ask',rate(20,15),async(req,res)=>{try{const{specialty}=req.body||{};let text=String(req.body?.text||'').trim();
+  const selectedSymptoms=(Array.isArray(req.body?.symptoms)?req.body.symptoms:[]).map(String).filter(id=>SYMPTOMS.some(s=>s.id===id)).slice(0,10);
+  if(selectedSymptoms.length){const names=selectedSymptoms.map(id=>SYMPTOMS.find(s=>s.id===id).name);text=`Tengo estos síntomas: ${names.join(', ')}.${text?' '+text:''}`}
+  if(text.length<3||text.length>2000)return res.status(400).json({error:'Elige tus síntomas o escribe tu pregunta'});
+  let uid=null,user=null,ctx={};const t=cookies(req).med_session;if(t){const r=await q('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=$1',[t]);user=r.rows[0]||null;uid=user?.id||null;if(uid){const pr=await q('SELECT age,allergies,conditions FROM profiles WHERE user_id=$1',[uid]);ctx=pr.rows[0]||{}}}
+  const out=answerDoctor(text,specialty,{...ctx,symptoms:selectedSymptoms});
   let guestFree=false;
   if(!isActive(user)&&!out.danger){
     if(user)return res.status(402).json({error:'Tu día gratis terminó. Sigue por $27 por semana, $60 cada 15 días o $100 al mes.',payment:paymentInfo(),user:publicUser(user),paywall:true});
@@ -185,7 +266,11 @@ app.get('/api/my',requireActive,async(req,res)=>{const[profile,meds,logs,chats]=
 app.post('/api/profile',requireActive,async(req,res)=>{const{age,allergies,conditions,notes}=req.body;await q(`INSERT INTO profiles(user_id,age,allergies,conditions,notes) VALUES($1,$2,$3,$4,$5) ON CONFLICT(user_id) DO UPDATE SET age=$2,allergies=$3,conditions=$4,notes=$5`,[req.user.id,age,allergies,conditions,notes]);res.json({ok:true})});
 app.post('/api/my-meds',requireActive,async(req,res)=>{const{name,dose,when_text}=req.body;if(!name)return res.status(400).json({error:'Nombre del medicamento'});const r=await q('INSERT INTO my_meds(user_id,name,dose,when_text) VALUES($1,$2,$3,$4) RETURNING *',[req.user.id,name,dose,when_text]);res.json(r.rows[0])});
 app.delete('/api/my-meds/:id',requireActive,async(req,res)=>{await q('DELETE FROM my_meds WHERE id=$1 AND user_id=$2',[req.params.id,req.user.id]);res.json({ok:true})});
-app.post('/api/log',requireActive,async(req,res)=>{const{symptom,level,note}=req.body;if(!symptom)return res.status(400).json({error:'Síntoma'});const r=await q('INSERT INTO symptom_log(user_id,symptom,level,note) VALUES($1,$2,$3,$4) RETURNING *',[req.user.id,symptom,level||null,note]);res.json(r.rows[0])});
+app.post('/api/log',requireActive,async(req,res)=>{const{symptom,symptoms,level,note}=req.body||{};
+  const list=(Array.isArray(symptoms)&&symptoms.length?symptoms:String(symptom||'').split(/[,;]/)).map(x=>String(x).trim().slice(0,120)).filter(Boolean).slice(0,10);
+  if(!list.length)return res.status(400).json({error:'Síntoma'});
+  const logs=[];for(const one of list){const r=await q('INSERT INTO symptom_log(user_id,symptom,level,note) VALUES($1,$2,$3,$4) RETURNING *',[req.user.id,one,level||null,note]);logs.push(r.rows[0])}
+  res.json({...logs[0],logs,count:logs.length})});
 
 app.get('/api/account/export',auth,async(req,res)=>{const uid=req.user.id;const[profile,meds,logs,chats,payments,prescriptions,pharmacyOrders]=await Promise.all([q('SELECT age,allergies,conditions,notes FROM profiles WHERE user_id=$1',[uid]),q('SELECT name,dose,when_text,created_at FROM my_meds WHERE user_id=$1',[uid]),q('SELECT symptom,level,note,created_at FROM symptom_log WHERE user_id=$1 ORDER BY id',[uid]),q('SELECT specialty,question,answer,created_at FROM chats WHERE user_id=$1 ORDER BY id',[uid]),q('SELECT folio,plan,amount,method,status,created_at,confirmed_at FROM payments WHERE user_id=$1 ORDER BY id',[uid]),q('SELECT id,reading,detected,note,status,created_at FROM prescriptions WHERE user_id=$1 ORDER BY id',[uid]),q('SELECT folio,items,total,delivery,status,created_at FROM pharmacy_orders WHERE user_id=$1 ORDER BY id',[uid])]);
   res.set('Content-Disposition','attachment; filename="doctor-claro-mis-datos.json"');res.json({exportedAt:new Date().toISOString(),user:publicUser(req.user),profile:profile.rows[0]||null,meds:meds.rows,logs:logs.rows,chats:chats.rows,payments:payments.rows,prescriptions:prescriptions.rows,pharmacyOrders:pharmacyOrders.rows})});

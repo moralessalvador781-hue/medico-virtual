@@ -12,11 +12,20 @@ gr=await req('/api/ask','POST',{text:'Dolor de pecho y me falta el aire'});t('in
 ({d}=await req('/api/ask','POST',{text:'Tengo dolor de pecho y me falta el aire'}));t('danger 911',d.danger&&d.answer.includes('911'));t('disclaimer',d.answer.includes('no es un diagnóstico'));
 ({d}=await req('/api/ask','POST',{text:'Mi hijo tiene fiebre',specialty:'pediatria'}));t('pediatria answer',d.specialty.id==='pediatria');
 ({d}=await req('/api/ask','POST',{text:'¿Para qué es el paracetamol?'}));t('med answer',d.answer.includes('Paracetamol'));
+({d}=await req('/api/ask','POST',{text:'No tengo dolor de pecho ni me falta el aire, me duele la cabeza desde hoy intensidad 4 de 10, tengo 33 años'}));t('negacion no es urgencia',d.danger===false&&d.semaforo.nivel==='verde');t('precision y voz',!!d.precision&&!!d.spoken&&d.detected.intensity===4);
+({d}=await req('/api/ask','POST',{text:'Tengo fiebre de 39.8 grados desde hoy'}));t('fiebre 39.8 rojo',d.danger===true&&d.semaforo.nivel==='rojo'&&d.detected.temp===39.8);
+({d}=await req('/api/ask','POST',{text:'Me siento mal'}));t('vago precision baja pide datos',d.precision==='baja'&&d.missing.length>=2);
+({d}=await req('/api/ask','POST',{text:'Tengo fiebre desde ayer, ¿puedo tomar paracetamol?'}));t('sintoma y medicamento juntos',d.answer.includes('Fiebre')&&d.answer.includes('Paracetamol'));
+({d}=await req('/api/ask','POST',{text:'desde ayer, intensidad 6 de 10, tengo 33 años',symptoms:['fiebre','tos','dolor-cabeza']}));t('varios sintomas elegidos a la vez',JSON.stringify(d.detected.symptoms)===JSON.stringify(['fiebre','tos','dolor-cabeza'])&&d.answer.includes('3 síntomas')&&d.answer.includes('Tos')&&d.answer.includes('Dolor de cabeza'));t('voz nombra varios sintomas',d.spoken.includes('3 síntomas'));
+({d}=await req('/api/ask','POST',{text:'Tengo fiebre, tos, vómito y diarrea desde hoy'}));t('varios sintomas en texto libre',['fiebre','tos','vomito','diarrea'].every(id=>d.detected.symptoms.includes(id)));t('vomito+diarrea amarillo',d.semaforo.nivel==='amarillo');
+({d}=await req('/api/ask','POST',{text:'No tengo fiebre ni tos, me duele la cabeza desde hoy'}));t('negados no entran, afirmado si',!d.detected.symptoms.includes('fiebre')&&!d.detected.symptoms.includes('tos')&&d.detected.symptoms.includes('dolor-cabeza'));
+({d}=await req('/api/ask','POST',{symptoms:['mareo','diarrea']}));t('solo botones sin texto',d.detected.symptoms.length===2&&d.answer.includes('2 síntomas'));
 await req('/api/profile','POST',{age:'33',allergies:'ninguna',conditions:'',notes:''});
 ({d}=await req('/api/my-meds','POST',{name:'Paracetamol',dose:'como receta',when_text:'8am'}));t('add med',!!d.id);
 ({d}=await req('/api/log','POST',{symptom:'fiebre',level:5,note:'ayer'}));t('log',!!d.id);
 ({d}=await req('/api/my'));t('my data',d.meds.length===1&&d.logs.length===1&&d.chats.length>=3);
 ({d}=await req('/api/founder/stats'));t('founder stats',+d.users>=1);
+({d}=await req('/api/log','POST',{symptom:'fiebre, tos, mareo',level:6,note:'juntos'}));t('registrar varios sintomas a la vez',d.count===3&&d.logs.length===3);
 
 // Pagos: usuario normal bloqueado, checkout semana/quincena, fundador confirma, vence/reactiva
 let cookie2='';
@@ -68,6 +77,7 @@ await req('/api/founder/appointments/decide','POST',{appointmentId:apptId,status
 const qid=d.question.id;await req('/api/founder/doctor-questions/answer','POST',{questionId:qid,answer:'Respuesta simple del medico.'});
 ({d}=await req2('/api/doctor-questions'));t('respuesta medico',d.questions[0].status==='respondida');
 const homeHtml=await (await fetch(base+'/')).text();t('sin gps en pantalla',!homeHtml.includes('geolocation')&&!homeHtml.includes('Cerca de mí'));
-t('pestana citas',homeHtml.includes('view-citas'));t('1 dia gratis en pantalla',homeHtml.includes('1 día gratis de acceso libre'));
+t('pestana citas',homeHtml.includes('view-citas'));t('1 dia gratis en pantalla',homeHtml.includes('1 día gratis de acceso libre'));t('varios sintomas en pantalla',homeHtml.includes('puedes elegir varios a la vez')&&homeHtml.includes('data-sym="fiebre"')&&homeHtml.includes('toggleSymptom')&&homeHtml.includes('selectedSymptoms'));
+t('dictado y voz es-MX en pantalla',homeHtml.includes('Dictar por voz')&&homeHtml.includes('Respuesta con voz automática')&&homeHtml.includes("r.lang='es-MX'")&&homeHtml.includes("u.lang='es-MX'"));
 
 console.log(`\n${ok} ok, ${fail} fail`);process.exit(fail?1:0);
