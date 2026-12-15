@@ -51,7 +51,7 @@ nav button{background:none;color:#0b5c4c;font-size:11px;padding:6px 2px}nav butt
 <textarea id="question" rows="3" placeholder="Agrega detalle o más síntomas: Ej. Tengo 33 años, fiebre 38.5, tos y dolor de cabeza desde ayer, intensidad 6 de 10. ¿Qué hago?"></textarea>
 <p><small>🎯 Para respuesta precisa di: síntoma, desde cuándo, intensidad 1 a 10, temperatura, edad, medicamentos y alergias.</small></p><div id="voiceStatus" aria-live="polite"></div>
 <div class="row"><button onclick="ask()">Preguntar gratis</button><button id="micBtn" class="sec" onclick="voiceIn()">🎤 Dictar por voz</button><button class="sec" onclick="speak()">🔊 Escuchar</button><button class="sec" onclick="stopSpeak()">⏹️ Parar voz</button></div>
-<label style="display:block;margin:8px 0"><input type="checkbox" id="autoVoice" style="width:auto" checked> 🔊 Respuesta con voz automática (español de México)</label>
+<label style="display:block;margin:8px 0"><input type="checkbox" id="autoVoice" style="width:auto" checked> 🔊 Respuesta con voz humana natural (español de México)</label>
 <div id="semaforo"></div><div id="answer" class="chat hidden"></div><div id="followChips"></div><div id="softPay"></div></div></section>
 <section id="auth" class="card"><h2>Entrar</h2><p>🎁 <b>1 día gratis de acceso libre al registrarte</b>, sin tarjeta. Después: <b>$27 por semana</b>, <b>$60 cada 15 días</b> o <b>$100 al mes</b> · Fundador gratis de por vida</p><div id="who"></div>
 <div id="authForm"><input id="username" placeholder="Usuario (ej. salvador)" autocomplete="username"><input id="name" placeholder="Tu nombre">
@@ -243,9 +243,35 @@ document.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{$('question')
 if(d.paywall)$('softPay').innerHTML=`<div class="card warn"><b>${esc(d.paywall.titulo)}</b><p>${esc(d.paywall.texto)}</p><button onclick="$('auth').scrollIntoView({behavior:'smooth'})">Registrarme: 1 día gratis</button></div>`;
 if(fromVoice||$('autoVoice').checked)speak();
 }catch(e){$('answer').textContent=e.message;$('softPay').innerHTML=`<div class="card warn"><b>Sigue con Doctor Claro</b><p>Regístrate: <b>1 día gratis</b> de acceso libre, sin tarjeta. Después <b>$27 por semana</b>, $60 cada 15 días o $100 al mes.</p><button onclick="$('auth').scrollIntoView({behavior:'smooth'})">Registrarme: 1 día gratis</button></div>`;if(user&&!user.active)renderPay()}finally{asking=false}}
-function pickVoice(){const vs=speechSynthesis.getVoices();return vs.find(v=>/es[-_]MX/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null}
-function speak(){const text=(lastSpoken||lastAnswer||'').replace(/[\u{1F300}-\u{1FAFF}⚠️🚨✅⛔📌]/gu,'').replace(/\s+/g,' ').trim();if(!text)return alert('Primero pregunta algo');if(!('speechSynthesis' in window))return alert('Tu teléfono no deja leer en voz alta aquí.');stopSpeak();const chunks=text.match(/[^.!?]+[.!?]?/g)||[text];for(const c of chunks){const u=new SpeechSynthesisUtterance(c.trim());u.lang='es-MX';const v=pickVoice();if(v)u.voice=v;u.rate=1.02;u.pitch=1;speechSynthesis.speak(u)}$('voiceStatus').textContent='🔊 Leyendo la respuesta en voz alta…'}
-function stopSpeak(){if('speechSynthesis' in window)speechSynthesis.cancel();const el=$('voiceStatus');if(el&&el.textContent.includes('Leyendo'))el.textContent=''}
+let speakSeq=0;
+function voiceScore(v){const name=(v.name||'').toLowerCase(),lang=(v.lang||'').replace('_','-').toLowerCase();let score=0;
+if(lang==='es-mx')score+=120;else if(lang==='es-419')score+=80;else if(lang==='es-us')score+=60;else if(lang.startsWith('es'))score+=35;else return -999;
+if(/natural|neural|premium|enhanced|mejorada|siri|wavenet|studio/.test(name))score+=90;
+if(/paulina|sabina|dalia|jorge|lucia|lucía|monica|mónica|elena|sofia|sofía|camila|valeria|fernanda|diego|carlos|andres|andrés/.test(name))score+=55;
+if(/google|microsoft|apple/.test(name))score+=18;if(v.localService===false)score+=12;
+if(/compact|espeak|robot|synthetic|sintetica|sintética/.test(name))score-=140;return score}
+function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));return vs.sort((a,b)=>voiceScore(b)-voiceScore(a))[0]||null}
+function waitVoices(){return new Promise(done=>{if(!('speechSynthesis' in window)||speechSynthesis.getVoices().length)return done();let n=0;const iv=setInterval(()=>{if(speechSynthesis.getVoices().length||++n>12){clearInterval(iv);done()}},70)})}
+function speechText(raw){return (raw||'')
+.replace(/[\u{1F300}-\u{1FAFF}⚠️🚨✅⛔📌🔴🟡🟢]/gu,' ')
+.replace(/https?:\/\/\S+/g,' ')
+.replace(/\b911\b/g,'nueve uno uno')
+.replace(/\$(\d+)/g,'$1 pesos')
+.replace(/(\d+)[.,](\d+)\s*(?:°\s*C|grados)?/g,'$1 punto $2 grados')
+.replace(/°\s*C/g,' grados').replace(/\bmg\b/gi,' miligramos').replace(/\bml\b/gi,' mililitros')
+.replace(/\bDr\./g,'Doctor').replace(/\bDra\./g,'Doctora').replace(/\b1\s*\/\s*10\b/g,'uno de diez')
+.replace(/\s*\/\s*/g,' o ').replace(/\s*·\s*/g,', ').replace(/\s+/g,' ').trim()}
+function speechChunks(text){const out=[];for(const sentence of (text.match(/[^.!?]+[.!?]?/g)||[text])){let rest=sentence.trim();
+while(rest.length>150){let cut=rest.lastIndexOf(',',150);if(cut<70)cut=rest.lastIndexOf(' ',150);if(cut<40)break;out.push(rest.slice(0,cut+1).trim());rest=rest.slice(cut+1).trim()}
+if(rest)out.push(rest)}return out}
+async function speak(){const text=speechText(lastSpoken||lastAnswer||'');if(!text)return alert('Primero pregunta algo');if(!('speechSynthesis' in window))return alert('Tu teléfono no deja leer en voz alta aquí.');
+stopSpeak();const seq=++speakSeq;await waitVoices();if(seq!==speakSeq)return;const voice=pickVoice();const chunks=speechChunks(text);
+$('voiceStatus').textContent=voice?`🔊 Voz humana: ${voice.name} (${voice.lang})`:'🔊 Leyendo con voz en español de México…';
+let i=0;const next=()=>{if(seq!==speakSeq||i>=chunks.length){if(seq===speakSeq&&i>=chunks.length)$('voiceStatus').textContent='';return}
+const chunk=chunks[i++];const u=new SpeechSynthesisUtterance(chunk);u.lang='es-MX';if(voice)u.voice=voice;
+const urgent=/urgencia|nueve uno uno|urgencias ahora/i.test(chunk);u.rate=urgent?0.99:(chunk.endsWith('?')?0.97:0.95);u.pitch=urgent?1.02:1;u.volume=1;
+u.onend=()=>setTimeout(next,chunk.endsWith(',')?110:230);u.onerror=()=>setTimeout(next,120);speechSynthesis.speak(u)};next()}
+function stopSpeak(){speakSeq++;if('speechSynthesis' in window)speechSynthesis.cancel();const el=$('voiceStatus');if(el&&/Leyendo|Voz humana/.test(el.textContent))el.textContent=''}
 function voiceIn(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){$('voiceStatus').innerHTML='🎤 Este navegador no deja dictar dentro de la app. Toca el cuadro de texto y usa el micrófono de tu teclado.';$('question').focus();return}
 if(recog){recog.stop();return}stopSpeak();const r=new R();recog=r;const voiceBase=$('question').value.trim();r.lang='es-MX';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
 $('micBtn').textContent='⏹️ Escuchando… toca para parar';$('voiceStatus').textContent='🎤 Escuchando en español… di todos tus síntomas, desde cuándo e intensidad. Se suma a lo que ya elegiste.';
