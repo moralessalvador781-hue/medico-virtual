@@ -1,0 +1,17 @@
+[build]
+  command = "npm install --omit=dev"
+  publish = "public"
+
+[build.environment]
+  NODE_VERSION = "24"
+  NODE_ENV = "production"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"

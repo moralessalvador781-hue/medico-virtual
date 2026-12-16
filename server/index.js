@@ -545,4 +545,12 @@ app.post('/api/founder/decide-payment',auth,async(req,res)=>{if(!req.user.founde
 app.get('/api/founder/stats',auth,async(req,res)=>{if(!req.user.founder)return res.status(403).json({error:'Solo fundador'});const r=await q("SELECT (SELECT COUNT(*) FROM users) users,(SELECT COUNT(*) FROM users WHERE member_until>now()) active,(SELECT COUNT(*) FROM chats) chats,(SELECT COUNT(*) FROM symptom_log) logs,(SELECT COUNT(*) FROM payments WHERE status='confirmed') paid,(SELECT COALESCE(SUM(amount),0) FROM payments WHERE status='confirmed') revenue,(SELECT COUNT(*) FROM support_tickets WHERE status='open') support_open");res.json(r.rows[0])});
 app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'..','public','index.html')));
 const PORT=process.env.PORT||3000;
-initDb().then(()=>{app.listen(PORT,()=>console.log('Doctor Claro en :'+PORT));setInterval(()=>sweepSpei(),60000);setTimeout(()=>sweepSpei(),5000)}).catch(e=>{console.error(e);process.exit(1)});
+const dbReady=initDb();
+if(process.env.NETLIFY_SERVER_ENTRY==='1'){
+  // Netlify Server: la entrada netlify/server/index.mjs exporta la app;
+  // aquí solo esperamos la BD antes de atender peticiones dinámicas.
+  app.use((req,res,next)=>{dbReady.then(()=>next(),next)});
+}else{
+  dbReady.then(()=>{app.listen(PORT,()=>console.log('Doctor Claro en :'+PORT));setInterval(()=>sweepSpei(),60000);setTimeout(()=>sweepSpei(),5000)}).catch(e=>{console.error(e);process.exit(1)});
+}
+export { app };
